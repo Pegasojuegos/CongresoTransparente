@@ -208,6 +208,12 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
+# Local application data
+transparencia.db
+transparencia.db-journal
+transparencia.db-shm
+transparencia.db-wal
+
 # Ruff stuff:
 .ruff_cache/
 
