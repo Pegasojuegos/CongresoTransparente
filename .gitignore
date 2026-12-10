@@ -207,12 +207,23 @@ cython_debug/
 # .vscode/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
+/.idea/
+/src/.idea/
+/src/.venv/
+/src/main.py
+logs/
+*.log
+backups/
+*.bak
 
 # Local application data
 transparencia.db
 transparencia.db-journal
 transparencia.db-shm
 transparencia.db-wal
+transparencia.db*.bak
+data/
+/data/cache/boe/
 
 # Ruff stuff:
 .ruff_cache/

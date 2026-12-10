@@ -1,91 +1,161 @@
 # CongresoTransparente
 
-Softbot educativo de transparencia parlamentaria que recopila iniciativas legislativas aprobadas y votaciones del Pleno del Congreso de los Diputados y las consulta desde Telegram. Su diseño separa percepción (scraper), decisión (novedades) y acción (bot).
+Bot de Telegram en Python que consulta datos oficiales del Congreso de los Diputados y del BOE. Guarda iniciativas, votaciones, resultados por grupos y detalle nominal disponible en SQLite, y permite buscar, seguir normas y recibir avisos.
 
-## Alcance del MVP
+## Capturas de texto
 
-- Iniciativas legislativas aprobadas del conjunto JSON enlazado desde los datos abiertos del Congreso.
-- Resultados de votaciones del Pleno mostrados por la página oficial del Congreso.
-- Consulta opcional de sumarios del BOE para enlazar una publicación cuando hay una coincidencia clara.
-- Consultas de últimas iniciativas y votaciones, y suscripciones a avisos neutrales.
+Ejecuta `python scripts/preview_pantallas.py` para regenerar una vista completa a partir de la base guardada. Ejemplos:
 
-No incluye diputados individuales, intervenciones, comisiones, Senado ni detalle individual de ZIP. La página de votaciones contiene una fecha seleccionada por respuesta; aunque su JavaScript muestra parámetros para navegar fechas y legislaturas, este MVP procesa la página por defecto y no recorre automáticamente el calendario.
+```text
+===== Inicio =====
+<b>CongresoTransparente</b>
+Datos oficiales del Congreso y el BOE.
+Botones: Leyes y decretos / Votaciones / Buscar / Avisos / Ayuda
 
-El JSON de ejemplo no incluye expediente parlamentario ni URL BOE. El identificador de base de datos de esas iniciativas es una huella técnica que comienza por `json:` y no debe interpretarse como identificador oficial. El resultado de votación no se infiere de los títulos. En el HTML de votaciones se guardan expediente, recuentos, resultado comparativo, enlace de detalle y URL del ZIP.
+===== Menú de votaciones =====
+Votaciones del Congreso
+Recientes · Por fecha
+Botones: Recientes / Por fecha / Inicio
 
-Si las fuentes fallan, la base conserva los registros existentes. Si se inicia vacía, se incluyen tres registros claramente marcados como demostración. La primera carga completa establece una línea base y no notifica el histórico.
+===== Calendario con días de datos =====
+Calendario de votaciones
+Solo aparecen meses y días con datos guardados.
+Botones: 10/2026 / 11/2026 / ...
+```
 
-## Instalación y configuración
+Las pantallas usan HTML y enlaces oficiales, se dividen en partes aceptadas por Telegram y no muestran IDs internos.
 
-1. Instala Python 3.10 o posterior.
-2. Crea un bot con [@BotFather](https://t.me/BotFather), usa `/newbot` y copia el token entregado.
-3. Crea y activa un entorno virtual:
+## Instalación
 
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   ```
+Requiere Python 3.10 o posterior.
 
-4. Instala las dependencias:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Crear el bot con `@BotFather`, pegar el token en `.env` y arrancar:
 
-5. Copia `.env.example` a `.env` y configura `TELEGRAM_BOT_TOKEN`:
+```bash
+python main.py
+```
 
-   ```bash
-   cp .env.example .env
-   ```
+SQLite se crea o migra al arrancar. La carga periódica comienza después del intervalo configurado y no repite una carga pesada en el arranque.
 
-   Variables opcionales: `DB_PATH`, `UPDATE_INTERVAL_HOURS`, `REQUEST_TIMEOUT` y `LOG_LEVEL`.
-6. Arranca el bot:
+## Variables de entorno
 
-   ```bash
-   python main.py
-   ```
+| Variable | Predeterminado | Uso |
+|---|---:|---|
+| `TELEGRAM_BOT_TOKEN` | obligatorio | Token privado de BotFather |
+| `DB_PATH` | `transparencia.db` | Ruta de SQLite |
+| `UPDATE_INTERVAL_HOURS` | `6` | Intervalo de actualización |
+| `REQUEST_TIMEOUT` | `10` | Tiempo máximo de HTTP |
+| `LOG_LEVEL` | `INFO` | Nivel de logging |
+| `DEMO_MODE` | `0` | Permite datos demo marcados solo como prueba |
+| `VOTACIONES_DIAS_ATRAS` | `7` | Ventana de votaciones recientes |
+| `MAX_DETALLES_POR_CICLO` | `30` | Máximo de detalles nominales por ciclo |
+| `BOE_DIAS_MAX_REINTENTO` | `45` | Reintentos máximos de enlace BOE |
+| `MAX_SEGUIMIENTOS` | `20` | Seguimientos máximos por chat |
+| `ADMIN_CHAT_ID` | vacío | Chat autorizado para `/estado`; sin valor el comando no existe |
+| `LOG_FILE` | `logs/congreso.log` | Archivo principal de logs |
+| `LOG_MAX_BYTES` | `5242880` | Tamaño antes de rotar |
+| `LOG_BACKUP_COUNT` | `5` | Copias de log retenidas |
+| `BACKUP_DB_DIR` | `backups` | Carpeta de copias SQLite |
+| `BACKUP_DB_RETENTION` | `7` | Número de copias SQLite retenidas |
+| `BACKUP_DB_INTERVAL_HOURS` | `24` | Intervalo de copia automática |
+| `DETALLE_MAX_INTENTOS_RED` | `3` | Reintentos de red de detalle |
+| `DETALLE_REINTENTO_SIN_DETALLE_HORAS` | `24` | Espera tras sesión sin detalle |
+| `DETALLE_VENTANA_SIN_DETALLE_DIAS` | `14` | Ventana de reintento sin detalle |
+| `BOE_VENTANA_DIAS_RDL` | `7` | Ventana BOE de decretos-leyes |
+| `BOE_VENTANA_DIAS_LEYES` | `30` | Ventana BOE de leyes |
+| `MAX_BOE_SUMARIOS_POR_CICLO` | `30` | Máximo de sumarios BOE por ciclo |
 
-7. Ejecuta las pruebas:
+## Comandos y navegación
 
-   ```bash
-   pytest
-   ```
+Comandos visibles:
 
-La aplicación inicia SQLite, realiza una actualización inicial y luego comienza el polling. La actualización periódica usa el intervalo configurado, por defecto seis horas. Para detenerla, usa Ctrl+C.
+```text
+start - Iniciar el bot
+leyes - Consultar leyes y decretos
+votaciones - Consultar votaciones
+buscar - Buscar normas, votaciones y diputados
+avisos - Gestionar avisos
+seguir - Seguir una norma
+ayuda - Cómo funciona el bot
+glosario - Consultar el glosario
+```
 
-## Comandos de Telegram
+Atajos ocultos compatibles: `/ultimas_leyes`, `/ultimas_votaciones`, `/votacion <sesion>/<numero>`, `/ley <texto>`, `/diputado <nombre>`, `/historial <dd/mm/aaaa o aaaa-mm-dd>`, `/suscribirse`, `/cancelar`, `/como_funciona`, `/fuentes`. `/estado` es oculto y solo responde al `ADMIN_CHAT_ID`.
 
-- `/start`: objetivo, alcance y comandos disponibles.
-- `/ultimas_leyes`: últimas iniciativas guardadas, con tipo de origen, fecha, fuente y enlace BOE si existe.
-- `/ultimas_votaciones`: últimas votaciones con resultado comparativo, recuentos, detalle y ZIP oficial.
-- `/suscribirse`: activa avisos; solo se guarda el `chat_id` necesario para gestionar la suscripción.
-- `/cancelar`: elimina la suscripción.
-- `/como_funciona`: explicación simplificada de la tramitación legislativa.
-- `/fuentes`: fuentes oficiales, alcance informativo y neutralidad del bot.
-
-El Congreso y el BOE son fuentes oficiales; se recomienda consultar sus condiciones de reutilización antes de redistribuir contenidos. Las respuestas enlazan la fuente correspondiente. Los textos consolidados del BOE son informativos: para efectos jurídicos prevalece la publicación oficial. El bot describe datos y no ofrece interpretación política.
+Los botones permiten Inicio, normas por categoría, fichas, votaciones enlazadas, votaciones recientes, calendario, grupos, sentidos nominales y seguimientos.
 
 ## Fuentes y licencias
 
-- [Datos abiertos del Congreso: iniciativas legislativas](https://www.congreso.es/es/opendata/iniciativas).
-- [Votaciones del Congreso](https://www.congreso.es/opendata/votaciones).
-- [API de datos abiertos del BOE](https://www.boe.es/datosabiertos/api/).
-- [Condiciones de reutilización y aviso legal del Congreso](https://www.congreso.es/es/aviso-legal).
-- [Aviso legal del BOE](https://www.boe.es/legislacion/aviso_legal.php).
+- Congreso: [datos abiertos](https://www.congreso.es/es/opendata), [votaciones](https://www.congreso.es/opendata/votaciones), [diputados](https://www.congreso.es/es/opendata/diputados) y [aviso legal](https://www.congreso.es/es/aviso-legal).
+- BOE: [API](https://www.boe.es/datosabiertos/api/) y [aviso legal](https://www.boe.es/legislacion/aviso_legal.php).
 
-Los fixtures bajo `sources/` y `tests/fixtures/` se usan como ejemplos para pruebas del parser. Este proyecto no sustituye a las publicaciones oficiales ni atribuye al material oficial una licencia distinta de la que indiquen sus titulares.
+Las condiciones exactas de reutilización corresponden a sus titulares. Este proyecto no modifica su licencia ni sustituye las publicaciones oficiales. Ante un efecto jurídico prevalece el texto oficial publicado en el BOE.
 
-## Pruebas manuales
+## Límites conocidos
 
-Con el bot activo, abre una conversación privada, pulsa **Start** y comprueba:
+- Cobertura limitada a fechas disponibles en la fuente y a la legislatura consultada.
+- Algunas sesiones no publican detalle nominal; pueden quedar `sin_detalle` o con error.
+- Legislaturas anteriores no se cargan automáticamente.
+- Pueden existir resoluciones que citan una norma sin ser la disposición original enlazable.
+- La cobertura y los enlaces BOE dependen de publicaciones tardías y de coincidencias inequívocas.
 
-1. `/start`: muestra objetivo, alcance del Congreso y comandos.
-2. `/ultimas_leyes`: muestra fuente, tipo disponible y última actualización; si la ficha es de demo, muestra la advertencia exacta `⚠️ DATOS DE DEMOSTRACIÓN, no son reales`.
-3. `/ultimas_votaciones`: muestra Sí, No, Abstenciones, el resultado según comparación de Sí/No, enlace de detalle y ZIP; comprueba la etiqueta de demo si corresponde.
-4. `/suscribirse`: confirma la suscripción e informa del almacenamiento del `chat_id`.
-5. `/cancelar`: confirma la baja; repetirlo informa que ya no había suscripción.
-6. `/como_funciona`: muestra los seis pasos, la advertencia de resumen simplificado y la nota de convalidación de reales decretos-leyes.
-7. `/fuentes`: lista los enlaces oficiales, advierte sobre los textos consolidados del BOE y declara que el bot no interpreta políticamente.
-8. Envía los comandos varias veces para verificar que el bot sigue respondiendo; espera una actualización de fuentes para comprobar que solo las novedades posteriores a la línea base generan avisos.
+## Operación y pruebas
 
-Para validar la etiqueta de demo de forma aislada, usa una base nueva sin conectividad a las fuentes y consulta los tres registros iniciales.
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -m pytest -q
+.venv/bin/python scripts/auditoria.py
+.venv/bin/python scripts/preview_pantallas.py
+.venv/bin/python scripts/backup_db.py
+```
+
+Backfill reanudable:
+
+```bash
+DB_PATH=transparencia.db .venv/bin/python scripts/backfill_votaciones.py --desde AAAA-MM-DD --hasta AAAA-MM-DD --legislatura XV --max-detalles 30
+```
+
+Enlace BOE:
+
+```bash
+DB_PATH=transparencia.db .venv/bin/python scripts/enlazar_boe.py --desde 2023-12-19
+```
+
+Antes de migraciones o backfills históricos se crea una copia fechada; mantén además las copias configuradas por `BACKUP_DB_RETENTION`.
+
+## Perfil en @BotFather
+
+Configura el nombre visible y una descripción breve sobre consulta de datos oficiales del Congreso y BOE.
+
+**Description**
+
+```text
+Consulta iniciativas, votaciones y publicaciones oficiales del Congreso y el BOE.
+```
+
+**About**
+
+```text
+Datos oficiales del Congreso y el BOE; búsqueda, calendario y seguimientos.
+```
+
+Foto: icono neutro 512 × 512 px con una lectura parlamentaria o documental.
+
+En `@BotFather` usa `/setcommands` y pega exactamente:
+
+```text
+start - Iniciar el bot
+leyes - Consultar leyes y decretos
+votaciones - Consultar votaciones
+buscar - Buscar normas, votaciones y diputados
+avisos - Gestionar avisos
+seguir - Seguir una norma
+ayuda - Cómo funciona el bot
+glosario - Consultar el glosario
+```

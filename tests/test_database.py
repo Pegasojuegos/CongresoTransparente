@@ -13,15 +13,37 @@ def db_path(tmp_path, monkeypatch):
     return path
 
 
-def test_init_seeds_three_marked_demo_records(db_path):
+def test_init_does_not_seed_demo_records(db_path):
     laws = database.obtener_ultimas_leyes()
     votes = database.obtener_ultimas_votaciones()
 
-    assert len(laws) + len(votes) == 3
-    assert all(record["es_demo"] == 1 for record in laws + votes)
-    assert len(laws) == 1
-    assert len(votes) == 2
-    assert all("demostración" in record["titulo"].lower() for record in laws + votes)
+    assert laws == []
+    assert votes == []
+
+
+def test_calendar_contains_only_real_dates_with_saved_votes(db_path):
+    for index, (day, demo) in enumerate(
+        (("2026-10-02", 0), ("2026-10-05", 0), ("2026-10-06", 1)),
+        start=1,
+    ):
+        database.guardar_votacion(
+            {
+                "legislatura": "XV",
+                "sesion": 200 + index,
+                "numero_votacion": 1,
+                "fecha": day,
+                "si": 1,
+                "no": 0,
+                "abstenciones": 0,
+                "es_demo": demo,
+            }
+        )
+
+    days = database.obtener_calendario("202610")
+    months = database.obtener_meses_calendario()
+
+    assert [row["fecha"] for row in days] == ["2026-10-02", "2026-10-05"]
+    assert months == [{"mes": "2026-10", "cantidad": 2}]
 
 
 def test_guardar_ley_updates_existing_expediente_and_normalizes_date(db_path):
@@ -62,11 +84,22 @@ def test_guardar_votacion_upserts_and_preserves_demo_flag(db_path):
         "si": 3,
         "no": 2,
         "abstenciones": 1,
+        "no_votan": 4,
+        "presentes": 10,
         "resultado": "Aprobada",
         "es_demo": 0,
     }
     database.guardar_votacion(vote)
-    database.guardar_votacion({**vote, "si": 2, "no": 4, "resultado": "Rechazada"})
+    database.guardar_votacion(
+        {
+            **vote,
+            "si": 2,
+            "no": 4,
+            "no_votan": None,
+            "presentes": None,
+            "resultado": "Rechazada",
+        }
+    )
 
     matches = [
         row for row in database.obtener_ultimas_votaciones(20)
@@ -76,6 +109,8 @@ def test_guardar_votacion_upserts_and_preserves_demo_flag(db_path):
     assert matches[0]["si"] == 2
     assert matches[0]["no"] == 4
     assert matches[0]["abstenciones"] == 1
+    assert matches[0]["no_votan"] == 4
+    assert matches[0]["presentes"] == 10
     assert matches[0]["resultado"] == "Rechazada"
     assert matches[0]["es_demo"] == 0
 
@@ -94,6 +129,40 @@ def test_subscribers_and_metadata(db_path):
     assert database.listar_suscriptores() == []
 
 
+def test_follow_limits_deduplicates_and_user_data_can_be_deleted(db_path):
+    laws = []
+    for number in range(3):
+        database.guardar_ley(
+            {
+                "expediente": f"follow-{number}",
+                "titulo": f"Ley {number + 1}/2026, de prueba",
+                "estado": "Leyes",
+            }
+        )
+        laws.append(database.obtener_ultimas_leyes(10)[0]["id"])
+        laws[-1] = database.obtener_norma_por_id(laws[-1])["id"]
+
+    assert database.agregar_seguimiento(77, laws[0], 2) == "added"
+    assert database.agregar_seguimiento(77, laws[0], 2) == "existing"
+    assert database.agregar_seguimiento(77, laws[1], 2) == "added"
+    assert database.agregar_seguimiento(77, laws[2], 2) == "limit"
+    assert database.contar_seguimientos(77) == 2
+    assert [row["id"] for row in database.listar_seguimientos(77)] == laws[:2]
+    assert database.quitar_seguimiento(77, laws[0])
+    assert not database.quitar_seguimiento(77, laws[0])
+    assert database.agregar_seguimiento(77, laws[2], 2) == "added"
+
+    assert database.alternar_suscripcion_global(77)
+    assert database.suscripcion_activa(77)
+    assert database.reservar_aviso(77, "votacion:1")
+    assert not database.reservar_aviso(77, "votacion:1")
+    database.borrar_datos_usuario(77)
+
+    assert not database.suscripcion_activa(77)
+    assert database.contar_seguimientos(77) == 0
+    assert database.reservar_aviso(77, "votacion:1")
+
+
 def test_invalid_date_is_rejected(db_path):
     with pytest.raises(ValueError, match="Fecha no válida"):
         database.guardar_ley(expediente="bad-date", fecha="31/02/2026")
@@ -107,4 +176,509 @@ def test_all_queries_use_configured_database(db_path):
                 "SELECT name FROM sqlite_master WHERE type = ?", ("table",)
             )
         }
+        law_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(leyes)")
+        }
     assert {"leyes", "votaciones", "suscriptores", "meta"} <= table_names
+    assert {"boe_url", "boe_id", "boe_fecha", "boe_detectado_en"} <= law_columns
+
+
+def test_migration_is_idempotent_and_preserves_laws_subscribers_meta(tmp_path, monkeypatch):
+    path = tmp_path / "legacy.db"
+    with sqlite3.connect(path) as connection:
+        connection.executescript(
+            """
+            CREATE TABLE leyes (
+                id INTEGER PRIMARY KEY,
+                expediente TEXT UNIQUE NOT NULL,
+                titulo TEXT,
+                fecha TEXT,
+                estado TEXT,
+                resultado TEXT,
+                fuente_url TEXT,
+                boe_url TEXT,
+                es_demo INTEGER DEFAULT 0,
+                actualizado_en TEXT
+            );
+            CREATE TABLE votaciones (
+                id INTEGER PRIMARY KEY,
+                expediente TEXT,
+                sesion INTEGER,
+                fecha TEXT,
+                titulo TEXT,
+                si INTEGER,
+                no INTEGER,
+                abstenciones INTEGER,
+                resultado TEXT,
+                detalle_url TEXT,
+                zip_url TEXT,
+                es_demo INTEGER DEFAULT 0,
+                UNIQUE (expediente, sesion, titulo)
+            );
+            CREATE TABLE suscriptores (
+                chat_id INTEGER PRIMARY KEY,
+                creado_en TEXT
+            );
+            CREATE TABLE meta (
+                clave TEXT PRIMARY KEY,
+                valor TEXT
+            );
+            INSERT INTO leyes VALUES (
+                1, 'ley-real', 'Ley real', '2026-01-01', 'Leyes', NULL,
+                NULL, NULL, 0, '2026-01-01T00:00:00+00:00'
+            );
+            INSERT INTO leyes VALUES (
+                2, 'demo:old', 'Demo', NULL, 'Demostración', NULL,
+                NULL, NULL, 1, NULL
+            );
+            INSERT INTO votaciones VALUES (
+                1, 'demo:voto', 1, '2026-01-01', 'Voto demo', 1, 0, 0,
+                'Aprobada', NULL, NULL, 1
+            );
+            INSERT INTO suscriptores VALUES (12345, '2026-01-01T00:00:00+00:00');
+            INSERT INTO meta VALUES ('ultima_actualizacion', '2026-01-01');
+            """
+        )
+
+    monkeypatch.setattr(database, "DB_PATH", path)
+    database.migrar_db()
+    database.migrar_db()
+
+    backups = list(tmp_path.glob("legacy.db.*.bak"))
+    assert len(backups) == 1
+    with sqlite3.connect(backups[0]) as backup:
+        assert backup.execute(
+            "SELECT COUNT(*) FROM suscriptores WHERE chat_id=12345"
+        ).fetchone()[0] == 1
+        assert backup.execute("SELECT COUNT(*) FROM leyes").fetchone()[0] == 2
+
+    with sqlite3.connect(path) as connection:
+        assert connection.execute(
+            "SELECT COUNT(*) FROM leyes WHERE expediente='ley-real'"
+        ).fetchone()[0] == 1
+        assert connection.execute(
+            "SELECT COUNT(*) FROM leyes WHERE es_demo=1"
+        ).fetchone()[0] == 0
+        assert connection.execute("SELECT COUNT(*) FROM votaciones").fetchone()[0] == 0
+        assert connection.execute(
+            "SELECT COUNT(*) FROM suscriptores WHERE chat_id=12345"
+        ).fetchone()[0] == 1
+        assert connection.execute(
+            "SELECT valor FROM meta WHERE clave='ultima_actualizacion'"
+        ).fetchone()[0] == "2026-01-01"
+        assert connection.execute(
+            "SELECT valor FROM meta WHERE clave='schema_version'"
+        ).fetchone()[0] == "6"
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        assert {"seguimientos", "avisos_enviados", "suscriptores"} <= tables
+
+
+def test_active_deputies_and_nominal_detail_are_saved(db_path):
+    diputados = [
+        {
+            "legislatura": "XV",
+            "nombre": "Abascal Conde, Santiago",
+            "nombre_normalizado": "abascal conde santiago",
+            "circunscripcion": "Madrid",
+            "grupo": "Grupo Parlamentario VOX",
+        }
+    ]
+    assert database.cargar_diputados(diputados) == 1
+
+    database.guardar_votacion(
+        {
+            "legislatura": "XV",
+            "sesion": 195,
+            "numero_votacion": 1,
+            "fecha": "2026-09-09",
+            "expediente": "130/000555",
+            "titulo": "Votación real",
+            "si": 0,
+            "no": 1,
+            "abstenciones": 0,
+            "no_votan": 0,
+            "presentes": 1,
+            "resultado": "Aprobada",
+        }
+    )
+    vote = database.obtener_votacion("XV", 195, 1)
+    assert vote is not None
+    assert database.obtener_votacion_oficial(195, 1)["id"] == vote["id"]
+    deputy = database.buscar_diputados("Santiago Abascal")[0]
+    assert database.obtener_votos_diputado(deputy["id"]) == []
+    assert database.obtener_cobertura_nominal() == {
+        "primera_fecha": None,
+        "total": 0,
+    }
+    database.guardar_detalle_votacion(
+        vote["id"],
+        {
+            "totales": {
+                "presentes": 1,
+                "si": 0,
+                "no": 1,
+                "abstenciones": 0,
+                "no_votan": 0,
+            },
+            "grupos": [
+                {
+                    "grupo": "GP",
+                    "si": 0,
+                    "no": 1,
+                    "abstenciones": 0,
+                    "no_votan": 0,
+                    "total": 1,
+                }
+            ],
+            "diputados": [
+                {
+                    "diputado_nombre": "Abascal Conde, Santiago",
+                    "grupo": "GP",
+                    "sentido": "no",
+                    "telematico": False,
+                }
+            ],
+        },
+    )
+    saved_group = database.obtener_grupos_votacion(vote["id"])[0]
+    assert saved_group["grupo"] == "GP"
+    assert saved_group["nombre_oficial"] == "Grupo Parlamentario VOX"
+    assert database.obtener_diputados_votacion(
+        vote["id"], "GP", "no"
+    )[0]["diputado_nombre"] == "Abascal Conde, Santiago"
+    assert database.obtener_votos_diputado(deputy["id"])[0]["sentido"] == "no"
+    assert database.obtener_cobertura_nominal() == {
+        "primera_fecha": "2026-09-09",
+        "total": 1,
+    }
+
+
+def test_inconsistent_nominal_detail_is_rejected_without_saving(db_path):
+    database.guardar_votacion(
+        {
+            "legislatura": "XV",
+            "sesion": 203,
+            "numero_votacion": 1,
+            "fecha": "2026-10-02",
+            "si": 1,
+            "no": 0,
+            "abstenciones": 0,
+            "no_votan": 0,
+        }
+    )
+    vote = database.obtener_votacion("XV", 203, 1)
+    assert vote is not None
+    with pytest.raises(ValueError, match="sentidos nominales"):
+        database.guardar_detalle_votacion(
+            vote["id"],
+            {
+                "totales": {
+                    "presentes": 1,
+                    "si": 1,
+                    "no": 0,
+                    "abstenciones": 0,
+                    "no_votan": 0,
+                },
+                "grupos": [
+                    {
+                        "grupo": "GP",
+                        "si": 1,
+                        "no": 0,
+                        "abstenciones": 0,
+                        "no_votan": 0,
+                        "total": 1,
+                    }
+                ],
+                "diputados": [
+                    {
+                        "diputado_nombre": "Diputado de prueba",
+                        "grupo": "GP",
+                        "sentido": "no",
+                    }
+                ],
+            },
+        )
+
+    with sqlite3.connect(db_path) as connection:
+        assert connection.execute(
+            "SELECT COUNT(*) FROM votos_diputado WHERE votacion_id = ?",
+            (vote["id"],),
+        ).fetchone()[0] == 0
+
+
+def test_obtener_cobertura_counts_dates_and_detail_states(db_path):
+    for vote_number, day, status in (
+        (1, "2026-10-01", "ok"),
+        (2, "2026-10-02", "sin_detalle"),
+        (3, "2026-10-03", "error_red"),
+    ):
+        database.guardar_votacion(
+            {
+                "legislatura": "XV",
+                "sesion": 203,
+                "numero_votacion": vote_number,
+                "fecha": day,
+                "si": 0,
+                "no": 0,
+                "abstenciones": 0,
+                "no_votan": 0,
+                "detalle_estado": status,
+            }
+        )
+
+    assert database.obtener_cobertura() == {
+        "primera_fecha": "2026-10-01",
+        "ultima_fecha": "2026-10-03",
+        "total": 3,
+        "con_detalle": 1,
+        "sin_detalle": 1,
+        "con_error": 1,
+    }
+
+
+def test_migration_classifies_legacy_diario_url_idempotently(db_path):
+    database.guardar_votacion(
+        {
+            "legislatura": "XV",
+            "sesion": 210,
+            "numero_votacion": 1,
+            "fecha": "2026-12-01",
+            "si": 1,
+            "no": 0,
+            "abstenciones": 0,
+            "detalle_url": "https://www.congreso.es/public_oficiales/L15/diario.pdf",
+        }
+    )
+    vote = database.obtener_votacion("XV", 210, 1)
+    assert vote is not None
+    with sqlite3.connect(db_path) as connection:
+        connection.execute(
+            "UPDATE votaciones SET pdf_url = ?, detalle_pdf_url = NULL, "
+            "diario_url = NULL WHERE id = ?",
+            ("https://www.congreso.es/public_oficiales/L15/diario.pdf", vote["id"]),
+        )
+        connection.execute(
+            "UPDATE meta SET valor = '2' WHERE clave = 'schema_version'"
+        )
+
+    database.migrar_db()
+    database.migrar_db()
+    migrated = database.obtener_votacion("XV", 210, 1)
+    assert migrated is not None
+    assert migrated["diario_url"].endswith("/diario.pdf")
+    assert migrated["detalle_pdf_url"] is None
+    assert migrated["pdf_url"] is None
+
+
+def test_reference_migration_search_and_vote_crosslinks(db_path):
+    database.guardar_ley(
+        {
+            "expediente": "json:rdl-original",
+            "titulo": "Real Decreto-ley 42/2026, de medidas urgentes",
+            "fecha": "2026-11-24",
+            "estado": "Reales decretos",
+        }
+    )
+    database.guardar_ley(
+        {
+            "expediente": "json:rdl-resolution",
+            "titulo": (
+                "Resolución del Congreso sobre el Real Decreto-ley 42/2026"
+            ),
+            "fecha": "2026-11-25",
+            "estado": "Reales decretos",
+        }
+    )
+    for vote_number, title in (
+        (
+            1,
+            "IV. Convalidación o derogación de Reales Decretos-leyes. · "
+            "Real Decreto-ley 42/2026",
+        ),
+        (
+            2,
+            "IV. Convalidación o derogación de Reales Decretos-leyes. · "
+            "Tramitación como Proyecto de Ley del Real Decreto-ley 42/2026",
+        ),
+    ):
+        database.guardar_votacion(
+            {
+                "legislatura": "XV",
+                "sesion": 220,
+                "numero_votacion": vote_number,
+                "fecha": "2026-11-25",
+                "expediente": f"130/00042{vote_number}",
+                "titulo": title,
+                "resultado": "Aprobada",
+            }
+        )
+
+    norms = database.buscar_normas("rdl42/2026")
+    assert len(norms) == 2
+    assert {norm["referencia"] for norm in norms} == {"RDL 42/2026"}
+    assert {norm["categoria"] for norm in norms} == {"Decreto-ley"}
+    vote_matches = database.buscar_votaciones("42/2026")
+    assert [vote["tipo_votacion"] for vote in vote_matches] == [
+        "Tramitar como proyecto de ley",
+        "Convalidación",
+    ]
+    assert len(database.votaciones_de_norma(norms[0]["id"])) == 2
+    assert database.norma_de_votacion(vote_matches[0]["id"])["expediente"] == (
+        "json:rdl-original"
+    )
+    assert database.obtener_norma_por_id(norms[0]["id"])["id"] == norms[0]["id"]
+
+
+@pytest.mark.parametrize(
+    "query",
+    (
+        "42/2026",
+        "RDL 42/2026",
+        "rdl42/2026",
+        "R.D.L. 42 / 2026",
+        "Real Decreto-ley 42/2026",
+    ),
+)
+def test_reference_search_accepts_normalized_variants(db_path, query):
+    database.guardar_ley(
+        {
+            "expediente": "json:reference-variants",
+            "titulo": "Real Decreto-ley 42/2026, de medidas",
+            "fecha": "2026-11-24",
+            "estado": "Reales decretos",
+        }
+    )
+    assert [
+        row["referencia"] for row in database.buscar_normas(query)
+    ] == ["RDL 42/2026"]
+
+
+def test_text_search_normalizes_accents_case_and_spaces(db_path):
+    database.guardar_ley(
+        {
+            "expediente": "json:accented-law",
+            "titulo": "Ley de protección pública",
+            "fecha": "2026-11-24",
+            "estado": "Leyes",
+        }
+    )
+    database.guardar_votacion(
+        {
+            "legislatura": "XV",
+            "sesion": 220,
+            "numero_votacion": 1,
+            "fecha": "2026-11-25",
+            "titulo": "Debate sobre protección pública",
+        }
+    )
+    database.cargar_diputados(
+        [
+            {
+                "legislatura": "XV",
+                "nombre": "López, Ana",
+                "nombre_normalizado": "lopez ana",
+                "circunscripcion": "Madrid",
+                "grupo": "Grupo Parlamentario",
+            }
+        ]
+    )
+
+    assert len(database.buscar_normas("PROTECCION    PUBLICA")) == 1
+    assert len(database.buscar_votaciones("proteccion publica")) == 1
+    assert database.buscar_diputados("ANA LOPEZ")[0]["nombre"] == "López, Ana"
+
+
+def test_voting_search_resolves_public_session_and_number(db_path):
+    database.guardar_votacion(
+        {
+            "legislatura": "XV",
+            "sesion": 203,
+            "numero_votacion": 2,
+            "fecha": "2026-10-02",
+            "titulo": "Votación oficial",
+        }
+    )
+    results = database.buscar_votaciones("203/2")
+    assert len(results) == 1
+    assert (results[0]["sesion"], results[0]["numero_votacion"]) == (203, 2)
+
+
+def test_search_rejects_normalized_empty_text_and_oversized_public_key(db_path):
+    assert database.buscar_normas("\u0301") == []
+    assert database.buscar_votaciones("\u0301") == []
+    assert database.buscar_votaciones(f"{'9' * 30}/2") == []
+
+
+def test_validated_boe_link_and_metadata_survive_upsert(db_path):
+    law = {
+        "expediente": "json:boe-linked",
+        "titulo": "Ley 7/2026, de 10 de diciembre, disposición",
+        "fecha": "2026-12-10",
+        "estado": "Leyes",
+    }
+    database.guardar_ley(law)
+    publication = {
+        "boe_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-99999",
+        "boe_id": "BOE-A-2026-99999",
+        "boe_fecha": "2026-12-11",
+        "boe_detectado_en": "2026-12-11T00:00:00+00:00",
+    }
+    assert database.guardar_enlace_boe(law["expediente"], publication)
+
+    database.guardar_ley(
+        {
+            **law,
+            "boe_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-11111",
+            "boe_id": "BOE-A-2026-11111",
+            "boe_fecha": "2026-12-12",
+            "boe_detectado_en": "2026-12-12T00:00:00+00:00",
+        }
+    )
+
+    saved = next(
+        row
+        for row in database.obtener_ultimas_leyes(20)
+        if row["expediente"] == law["expediente"]
+    )
+    assert saved["boe_url"] == publication["boe_url"]
+    assert saved["boe_id"] == publication["boe_id"]
+    assert saved["boe_fecha"] == publication["boe_fecha"]
+    assert saved["boe_detectado_en"] == publication["boe_detectado_en"]
+    assert not database.guardar_enlace_boe(law["expediente"], {
+        **publication,
+        "boe_id": "BOE-A-2026-11111",
+    })
+
+
+def test_crosslink_falls_back_to_exact_expediente(db_path):
+    database.guardar_ley(
+        {"expediente": "EXP-42", "titulo": "Iniciativa sin referencia", "estado": "Otro"}
+    )
+    database.guardar_votacion(
+        {
+            "legislatura": "XV",
+            "sesion": 1,
+            "numero_votacion": 1,
+            "expediente": "EXP-42",
+            "titulo": "Votación sin referencia",
+        }
+    )
+    norm = database.buscar_normas("Iniciativa sin referencia")[0]
+    vote = database.buscar_votaciones("Votación sin referencia")[0]
+    assert norm["referencia"] is None
+    assert vote["referencia"] is None
+    assert [row["id"] for row in database.votaciones_de_norma(norm["id"])] == [
+        vote["id"]
+    ]
+    assert database.norma_de_votacion(vote["id"])["id"] == norm["id"]
+
+
+@pytest.mark.parametrize("search", [database.buscar_normas, database.buscar_votaciones])
+def test_reference_search_rejects_invalid_limit(db_path, search):
+    with pytest.raises(ValueError, match="limit debe ser un entero"):
+        search("42/2026", limit=-1)

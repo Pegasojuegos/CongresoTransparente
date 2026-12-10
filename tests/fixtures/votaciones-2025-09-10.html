@@ -1,0 +1,5419 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+		
+			<!DOCTYPE html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<html class="ltr" dir="ltr" lang="es-ES">
+
+<head>
+	<title>Votaciones - Congreso de los Diputados</title>
+
+	<meta content="initial-scale=1.0, width=device-width" name="viewport" />
+	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+
+	<script type="text/javascript">
+		
+		var checkSavedCookies = document.cookie.split(';');
+		var acceptedStadistics = false;
+		for(var i = 0; i < checkSavedCookies.length; i++) {
+		  	var par = checkSavedCookies[i].trim().split('=');
+		  	if(par[0] == 'mycookieaceptthx' ){
+		  		var cookieVal = par[1];
+		  		var objAcceptedCookies = JSON.parse(atob(cookieVal));
+		  		if( objAcceptedCookies['stadistics'] ){
+		  			acceptedStadistics = true;
+		  			
+		  		}
+		  	}
+		      	
+		}
+		
+		if( acceptedStadistics ){
+			window['ga-disable-UA-183999788-1'] = false;
+		} else {
+			window['ga-disable-UA-183999788-1'] = true;
+		}
+		
+	</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta content="text/html; charset=UTF-8" http-equiv="content-type" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<link href="https://www.congreso.es/o/congreso-theme/images/favicon.ico" rel="icon" />
+
+
+
+
+
+	
+
+	<link data-senna-track="temporary" href="https://www.congreso.es/opendata/votaciones" rel="canonical" />
+
+	
+
+	
+
+		
+
+			
+				<link data-senna-track="temporary" href="https://www.congreso.es/opendata/votaciones" hreflang="x-default" rel="alternate" />
+			
+
+			<link data-senna-track="temporary" href="https://www.congreso.es/opendata/votaciones" hreflang="es-ES" rel="alternate" />
+
+		
+
+			
+
+			<link data-senna-track="temporary" href="https://www.congreso.es/gl/opendata/votaciones" hreflang="gl-ES" rel="alternate" />
+
+		
+
+			
+
+			<link data-senna-track="temporary" href="https://www.congreso.es/ca/opendata/votaciones" hreflang="ca-ES" rel="alternate" />
+
+		
+
+			
+
+			<link data-senna-track="temporary" href="https://www.congreso.es/eu/opendata/votaciones" hreflang="eu-ES" rel="alternate" />
+
+		
+
+			
+
+			<link data-senna-track="temporary" href="https://www.congreso.es/en/opendata/votaciones" hreflang="en-GB" rel="alternate" />
+
+		
+
+	
+
+
+
+
+<link class="lfr-css-file" data-senna-track="temporary" href="https://www.congreso.es/o/congreso-theme/css/clay.css?browserId=other&amp;themeId=congresotheme_WAR_congresotheme&amp;minifierType=css&amp;languageId=es_ES&amp;t=1792054154000" id="liferayAUICSS" rel="stylesheet" type="text/css" />
+
+
+
+<link data-senna-track="temporary" href="/o/frontend-css-web/main.css?browserId=other&amp;themeId=congresotheme_WAR_congresotheme&amp;minifierType=css&amp;languageId=es_ES&amp;t=1680603842927" id="liferayPortalCSS" rel="stylesheet" type="text/css" />
+
+
+
+
+
+
+
+
+
+	
+
+	
+
+
+
+
+
+	
+
+
+
+	
+
+		<link data-senna-track="temporary" href="/combo?browserId=other&amp;minifierType=&amp;themeId=congresotheme_WAR_congresotheme&amp;languageId=es_ES&amp;com_liferay_portal_search_web_search_bar_portlet_SearchBarPortlet_INSTANCE_templateSearch:%2Fsearch%2Fbar%2Fcss%2Fmain.css&amp;com_liferay_product_navigation_product_menu_web_portlet_ProductMenuPortlet:%2Fcss%2Fmain.css&amp;com_liferay_site_navigation_menu_web_portlet_SiteNavigationMenuPortlet_INSTANCE_6iP5z1fw3S16:%2Fcss%2Fmain.css&amp;t=1792054154000" id="7cbf5be5" rel="stylesheet" type="text/css" />
+
+	
+
+
+
+
+
+
+
+<script data-senna-track="temporary" type="text/javascript">
+	// <![CDATA[
+		var Liferay = Liferay || {};
+
+		Liferay.Browser = {
+			acceptsGzip: function() {
+				return true;
+			},
+
+			
+
+			getMajorVersion: function() {
+				return 0;
+			},
+
+			getRevision: function() {
+				return '';
+			},
+			getVersion: function() {
+				return '';
+			},
+
+			
+
+			isAir: function() {
+				return false;
+			},
+			isChrome: function() {
+				return false;
+			},
+			isEdge: function() {
+				return false;
+			},
+			isFirefox: function() {
+				return false;
+			},
+			isGecko: function() {
+				return false;
+			},
+			isIe: function() {
+				return false;
+			},
+			isIphone: function() {
+				return false;
+			},
+			isLinux: function() {
+				return false;
+			},
+			isMac: function() {
+				return false;
+			},
+			isMobile: function() {
+				return false;
+			},
+			isMozilla: function() {
+				return false;
+			},
+			isOpera: function() {
+				return false;
+			},
+			isRtf: function() {
+				return false;
+			},
+			isSafari: function() {
+				return false;
+			},
+			isSun: function() {
+				return false;
+			},
+			isWebKit: function() {
+				return false;
+			},
+			isWindows: function() {
+				return false;
+			}
+		};
+
+		Liferay.Data = Liferay.Data || {};
+
+		Liferay.Data.ICONS_INLINE_SVG = true;
+
+		Liferay.Data.NAV_SELECTOR = '#navigation';
+
+		Liferay.Data.NAV_SELECTOR_MOBILE = '#navigationCollapse';
+
+		Liferay.Data.isCustomizationView = function() {
+			return false;
+		};
+
+		Liferay.Data.notices = [
+			null
+
+			
+
+			
+		];
+
+		Liferay.PortletKeys = {
+			DOCUMENT_LIBRARY: 'com_liferay_document_library_web_portlet_DLPortlet',
+			DYNAMIC_DATA_MAPPING: 'com_liferay_dynamic_data_mapping_web_portlet_DDMPortlet',
+			ITEM_SELECTOR: 'com_liferay_item_selector_web_portlet_ItemSelectorPortlet'
+		};
+
+		Liferay.PropsValues = {
+			JAVASCRIPT_SINGLE_PAGE_APPLICATION_TIMEOUT: 0,
+			NTLM_AUTH_ENABLED: false,
+			UPLOAD_SERVLET_REQUEST_IMPL_MAX_SIZE: 209715200
+		};
+
+		Liferay.ThemeDisplay = {
+
+			
+
+			
+				getLayoutId: function() {
+					return '1291';
+				},
+
+				
+
+				getLayoutRelativeControlPanelURL: function() {
+					return '/es/group/guest/~/control_panel/manage?p_p_id=votaciones';
+				},
+
+				getLayoutRelativeURL: function() {
+					return '/es/opendata/votaciones';
+				},
+				getLayoutURL: function() {
+					return 'https://www.congreso.es/es/opendata/votaciones';
+				},
+				getParentLayoutId: function() {
+					return '1266';
+				},
+				isControlPanel: function() {
+					return false;
+				},
+				isPrivateLayout: function() {
+					return 'false';
+				},
+				isVirtualLayout: function() {
+					return false;
+				},
+			
+
+			getBCP47LanguageId: function() {
+				return 'es-ES';
+			},
+			getCanonicalURL: function() {
+
+				
+
+				return 'https\x3a\x2f\x2fwww\x2econgreso\x2ees\x2fopendata\x2fvotaciones';
+			},
+			getCDNBaseURL: function() {
+				return 'https://www.congreso.es';
+			},
+			getCDNDynamicResourcesHost: function() {
+				return '';
+			},
+			getCDNHost: function() {
+				return '';
+			},
+			getCompanyGroupId: function() {
+				return '20136';
+			},
+			getCompanyId: function() {
+				return '20100';
+			},
+			getDefaultLanguageId: function() {
+				return 'es_ES';
+			},
+			getDoAsUserIdEncoded: function() {
+				return '';
+			},
+			getLanguageId: function() {
+				return 'es_ES';
+			},
+			getParentGroupId: function() {
+				return '20127';
+			},
+			getPathContext: function() {
+				return '';
+			},
+			getPathImage: function() {
+				return '/image';
+			},
+			getPathJavaScript: function() {
+				return '/o/frontend-js-web';
+			},
+			getPathMain: function() {
+				return '/es/c';
+			},
+			getPathThemeImages: function() {
+				return 'https://www.congreso.es/o/congreso-theme/images';
+			},
+			getPathThemeRoot: function() {
+				return '/o/congreso-theme';
+			},
+			getPlid: function() {
+				return '696467';
+			},
+			getPortalURL: function() {
+				return 'https://www.congreso.es';
+			},
+			getScopeGroupId: function() {
+				return '20127';
+			},
+			getScopeGroupIdOrLiveGroupId: function() {
+				return '20127';
+			},
+			getSessionId: function() {
+				return '';
+			},
+			getSiteAdminURL: function() {
+				return 'https://www.congreso.es/group/guest/~/control_panel/manage?p_p_lifecycle=0&p_p_state=maximized&p_p_mode=view';
+			},
+			getSiteGroupId: function() {
+				return '20127';
+			},
+			getURLControlPanel: function() {
+				return '/es/group/control_panel?refererPlid=696467';
+			},
+			getURLHome: function() {
+				return 'https\x3a\x2f\x2fwww\x2econgreso\x2ees\x2fweb\x2fguest';
+			},
+			getUserEmailAddress: function() {
+				return '';
+			},
+			getUserId: function() {
+				return '20104';
+			},
+			getUserName: function() {
+				return '';
+			},
+			isAddSessionIdToURL: function() {
+				return false;
+			},
+			isFreeformLayout: function() {
+				return false;
+			},
+			isImpersonated: function() {
+				return false;
+			},
+			isSignedIn: function() {
+				return false;
+			},
+			isStateExclusive: function() {
+				return false;
+			},
+			isStateMaximized: function() {
+				return false;
+			},
+			isStatePopUp: function() {
+				return false;
+			}
+		};
+
+		var themeDisplay = Liferay.ThemeDisplay;
+
+		Liferay.AUI = {
+
+			
+
+			getAvailableLangPath: function() {
+				return 'available_languages.jsp?browserId=other&themeId=congresotheme_WAR_congresotheme&colorSchemeId=01&minifierType=js&languageId=es_ES&t=1796835893894';
+			},
+			getCombine: function() {
+				return true;
+			},
+			getComboPath: function() {
+				return '/combo/?browserId=other&minifierType=&languageId=es_ES&t=1680603843276&';
+			},
+			getDateFormat: function() {
+				return '%d/%m/%Y';
+			},
+			getEditorCKEditorPath: function() {
+				return '/o/frontend-editor-ckeditor-web';
+			},
+			getFilter: function() {
+				var filter = 'raw';
+
+				
+					
+						filter = 'min';
+					
+					
+
+				return filter;
+			},
+			getFilterConfig: function() {
+				var instance = this;
+
+				var filterConfig = null;
+
+				if (!instance.getCombine()) {
+					filterConfig = {
+						replaceStr: '.js' + instance.getStaticResourceURLParams(),
+						searchExp: '\\.js$'
+					};
+				}
+
+				return filterConfig;
+			},
+			getJavaScriptRootPath: function() {
+				return '/o/frontend-js-web';
+			},
+			getLangPath: function() {
+				return 'aui_lang.jsp?browserId=other&themeId=congresotheme_WAR_congresotheme&colorSchemeId=01&minifierType=js&languageId=es_ES&t=1680603843276';
+			},
+			getPortletRootPath: function() {
+				return '/html/portlet';
+			},
+			getStaticResourceURLParams: function() {
+				return '?browserId=other&minifierType=&languageId=es_ES&t=1680603843276';
+			}
+		};
+
+		Liferay.authToken = '48AkRkMs';
+
+		
+
+		Liferay.currentURL = '\x2fes\x2fopendata\x2fvotaciones\x3fp_p_id\x3dvotaciones\x26p_p_lifecycle\x3d0\x26p_p_state\x3dnormal\x26p_p_mode\x3dview\x26targetLegislatura\x3dXV\x26targetDate\x3d10\x252F09\x252F2025';
+		Liferay.currentURLEncoded = '\x252Fes\x252Fopendata\x252Fvotaciones\x253Fp_p_id\x253Dvotaciones\x2526p_p_lifecycle\x253D0\x2526p_p_state\x253Dnormal\x2526p_p_mode\x253Dview\x2526targetLegislatura\x253DXV\x2526targetDate\x253D10\x25252F09\x25252F2025';
+	// ]]>
+</script>
+
+
+
+	
+
+	<script src="/o/js_loader_modules?t=1796835869737" type="text/javascript"></script>
+
+
+<script src="/o/js_loader_config?t=1796835870297" type="text/javascript"></script>
+<script data-senna-track="permanent" src="/combo?browserId=other&minifierType=js&languageId=es_ES&t=1680603843276&/o/frontend-js-web/jquery/jquery.js&/o/frontend-js-web/clay/popper.js&/o/frontend-js-web/clay/bootstrap.js&/o/frontend-js-web/aui/aui/aui.js&/o/frontend-js-web/aui/aui-base-html5-shiv/aui-base-html5-shiv.js&/o/frontend-js-web/liferay/browser_selectors.js&/o/frontend-js-web/liferay/modules.js&/o/frontend-js-web/liferay/aui_sandbox.js&/o/frontend-js-web/clay/collapsible-search.js&/o/frontend-js-web/clay/side-navigation.js&/o/frontend-js-web/jquery/fm.js&/o/frontend-js-web/jquery/form.js&/o/frontend-js-web/misc/svg4everybody.js&/o/frontend-js-web/aui/arraylist-add/arraylist-add.js&/o/frontend-js-web/aui/arraylist-filter/arraylist-filter.js&/o/frontend-js-web/aui/arraylist/arraylist.js&/o/frontend-js-web/aui/array-extras/array-extras.js&/o/frontend-js-web/aui/array-invoke/array-invoke.js&/o/frontend-js-web/aui/attribute-base/attribute-base.js&/o/frontend-js-web/aui/attribute-complex/attribute-complex.js&/o/frontend-js-web/aui/attribute-core/attribute-core.js&/o/frontend-js-web/aui/attribute-observable/attribute-observable.js&/o/frontend-js-web/aui/attribute-extras/attribute-extras.js&/o/frontend-js-web/aui/base-base/base-base.js&/o/frontend-js-web/aui/base-pluginhost/base-pluginhost.js&/o/frontend-js-web/aui/classnamemanager/classnamemanager.js&/o/frontend-js-web/aui/datatype-xml-format/datatype-xml-format.js&/o/frontend-js-web/aui/datatype-xml-parse/datatype-xml-parse.js&/o/frontend-js-web/aui/dom-base/dom-base.js&/o/frontend-js-web/aui/dom-core/dom-core.js&/o/frontend-js-web/aui/dom-screen/dom-screen.js&/o/frontend-js-web/aui/dom-style/dom-style.js&/o/frontend-js-web/aui/event-base/event-base.js&/o/frontend-js-web/aui/event-custom-base/event-custom-base.js&/o/frontend-js-web/aui/event-custom-complex/event-custom-complex.js&/o/frontend-js-web/aui/event-delegate/event-delegate.js&/o/frontend-js-web/aui/event-focus/event-focus.js&/o/frontend-js-web/aui/event-hover/event-hover.js" type="text/javascript"></script>
+<script data-senna-track="permanent" src="/combo?browserId=other&minifierType=js&languageId=es_ES&t=1680603843276&/o/frontend-js-web/aui/event-key/event-key.js&/o/frontend-js-web/aui/event-mouseenter/event-mouseenter.js&/o/frontend-js-web/aui/event-mousewheel/event-mousewheel.js&/o/frontend-js-web/aui/event-outside/event-outside.js&/o/frontend-js-web/aui/event-resize/event-resize.js&/o/frontend-js-web/aui/event-simulate/event-simulate.js&/o/frontend-js-web/aui/event-synthetic/event-synthetic.js&/o/frontend-js-web/aui/intl/intl.js&/o/frontend-js-web/aui/io-base/io-base.js&/o/frontend-js-web/aui/io-form/io-form.js&/o/frontend-js-web/aui/io-queue/io-queue.js&/o/frontend-js-web/aui/io-upload-iframe/io-upload-iframe.js&/o/frontend-js-web/aui/io-xdr/io-xdr.js&/o/frontend-js-web/aui/json-parse/json-parse.js&/o/frontend-js-web/aui/json-stringify/json-stringify.js&/o/frontend-js-web/aui/node-base/node-base.js&/o/frontend-js-web/aui/node-core/node-core.js&/o/frontend-js-web/aui/node-event-delegate/node-event-delegate.js&/o/frontend-js-web/aui/node-event-simulate/node-event-simulate.js&/o/frontend-js-web/aui/node-focusmanager/node-focusmanager.js&/o/frontend-js-web/aui/node-pluginhost/node-pluginhost.js&/o/frontend-js-web/aui/node-screen/node-screen.js&/o/frontend-js-web/aui/node-style/node-style.js&/o/frontend-js-web/aui/oop/oop.js&/o/frontend-js-web/aui/plugin/plugin.js&/o/frontend-js-web/aui/pluginhost-base/pluginhost-base.js&/o/frontend-js-web/aui/pluginhost-config/pluginhost-config.js&/o/frontend-js-web/aui/querystring-stringify-simple/querystring-stringify-simple.js&/o/frontend-js-web/aui/queue-promote/queue-promote.js&/o/frontend-js-web/aui/selector-css2/selector-css2.js&/o/frontend-js-web/aui/selector-css3/selector-css3.js&/o/frontend-js-web/aui/selector-native/selector-native.js&/o/frontend-js-web/aui/selector/selector.js&/o/frontend-js-web/aui/widget-base/widget-base.js&/o/frontend-js-web/aui/widget-htmlparser/widget-htmlparser.js&/o/frontend-js-web/aui/widget-skin/widget-skin.js" type="text/javascript"></script>
+<script data-senna-track="permanent" src="/combo?browserId=other&minifierType=js&languageId=es_ES&t=1680603843276&/o/frontend-js-web/aui/widget-uievents/widget-uievents.js&/o/frontend-js-web/aui/yui-throttle/yui-throttle.js&/o/frontend-js-web/aui/aui-base-core/aui-base-core.js&/o/frontend-js-web/aui/aui-base-lang/aui-base-lang.js&/o/frontend-js-web/aui/aui-classnamemanager/aui-classnamemanager.js&/o/frontend-js-web/aui/aui-component/aui-component.js&/o/frontend-js-web/aui/aui-debounce/aui-debounce.js&/o/frontend-js-web/aui/aui-delayed-task-deprecated/aui-delayed-task-deprecated.js&/o/frontend-js-web/aui/aui-event-base/aui-event-base.js&/o/frontend-js-web/aui/aui-event-input/aui-event-input.js&/o/frontend-js-web/aui/aui-form-validator/aui-form-validator.js&/o/frontend-js-web/aui/aui-node-base/aui-node-base.js&/o/frontend-js-web/aui/aui-node-html5/aui-node-html5.js&/o/frontend-js-web/aui/aui-selector/aui-selector.js&/o/frontend-js-web/aui/aui-timer/aui-timer.js&/o/frontend-js-web/liferay/dependency.js&/o/frontend-js-web/liferay/dom_task_runner.js&/o/frontend-js-web/liferay/events.js&/o/frontend-js-web/liferay/language.js&/o/frontend-js-web/liferay/lazy_load.js&/o/frontend-js-web/liferay/liferay.js&/o/frontend-js-web/liferay/util.js&/o/frontend-js-web/liferay/global.bundle.js&/o/frontend-js-web/liferay/portal.js&/o/frontend-js-web/liferay/portlet.js&/o/frontend-js-web/liferay/workflow.js&/o/frontend-js-web/liferay/address.js&/o/frontend-js-web/liferay/form.js&/o/frontend-js-web/liferay/form_placeholders.js&/o/frontend-js-web/liferay/icon.js&/o/frontend-js-web/liferay/menu.js&/o/frontend-js-web/liferay/notice.js&/o/frontend-js-web/liferay/poller.js" type="text/javascript"></script>
+<script src="/o/frontend-js-web/loader/config.js" type="text/javascript"></script>
+<script src="/o/frontend-js-web/loader/loader.3.js" type="text/javascript"></script>
+
+
+
+
+	
+
+	<script data-senna-track="temporary" src="/o/js_bundle_config?t=1796835884913" type="text/javascript"></script>
+
+
+<script data-senna-track="temporary" type="text/javascript">
+	// <![CDATA[
+		
+			
+				
+		
+
+		
+
+		
+	// ]]>
+</script>
+
+
+
+
+
+
+
+
+
+	
+		
+
+			
+
+			
+				<script data-senna-track="permanent" id="googleAnalyticsScript" type="text/javascript">
+					(function(i, s, o, g, r, a, m) {
+						i['GoogleAnalyticsObject'] = r;
+
+						i[r] = i[r] || function() {
+							var arrayValue = i[r].q || [];
+
+							i[r].q = arrayValue;
+
+							(i[r].q).push(arguments);
+						};
+
+						i[r].l = 1 * new Date();
+
+						a = s.createElement(o);
+						m = s.getElementsByTagName(o)[0];
+						a.async = 1;
+						a.src = g;
+						m.parentNode.insertBefore(a, m);
+					})(window, document, 'script', '//www.google-analytics.com/analytics.js', 'ga');
+
+					
+
+					
+						
+							ga('create', 'UA-183999788-1', 'auto');
+						
+					
+
+					
+
+					
+
+					ga('send', 'pageview');
+
+					
+				</script>
+			
+		
+		
+
+
+
+	
+		
+
+			
+
+			
+		
+	
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	
+
+
+
+
+
+	
+
+
+
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<link class="lfr-css-file" data-senna-track="temporary" href="https://www.congreso.es/o/congreso-theme/css/main.css?browserId=other&amp;themeId=congresotheme_WAR_congresotheme&amp;minifierType=css&amp;languageId=es_ES&amp;t=1792054154000" id="liferayThemeCSS" rel="stylesheet" type="text/css" />
+
+
+
+
+
+
+
+
+	<style data-senna-track="temporary" type="text/css">
+
+		
+
+			
+
+		
+
+			
+
+		
+
+			
+
+		
+
+			
+
+		
+
+			
+
+		
+
+			
+
+		
+
+			
+
+		
+
+			
+
+		
+
+			
+
+		
+
+	</style>
+
+
+<link data-senna-track="permanent" href="https://www.congreso.es/combo?browserId=other&minifierType=css&languageId=es_ES&t=1680603846456&/o/product-navigation-simulation-theme-contributor/css/simulation_panel.css&/o/product-navigation-product-menu-theme-contributor/product_navigation_product_menu.css&/o/product-navigation-control-menu-theme-contributor/product_navigation_control_menu.css" rel="stylesheet" type = "text/css" />
+<script data-senna-track="permanent" src="https://www.congreso.es/combo?browserId=other&minifierType=js&languageId=es_ES&t=1680603846456&/o/product-navigation-control-menu-theme-contributor/product_navigation_control_menu.js" type = "text/javascript"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script data-senna-track="temporary" type="text/javascript">
+	if (window.Analytics) {
+		window._com_liferay_document_library_analytics_isViewFileEntry = false;
+	}
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script type="text/javascript">
+// <![CDATA[
+Liferay.on(
+	'ddmFieldBlur', function(event) {
+		if (window.Analytics) {
+			Analytics.send(
+				'fieldBlurred',
+				'Form',
+				{
+					fieldName: event.fieldName,
+					focusDuration: event.focusDuration,
+					formId: event.formId,
+					page: event.page - 1
+				}
+			);
+		}
+	}
+);
+
+Liferay.on(
+	'ddmFieldFocus', function(event) {
+		if (window.Analytics) {
+			Analytics.send(
+				'fieldFocused',
+				'Form',
+				{
+					fieldName: event.fieldName,
+					formId: event.formId,
+					page: event.page - 1
+				}
+			);
+		}
+	}
+);
+
+Liferay.on(
+	'ddmFormPageShow', function(event) {
+		if (window.Analytics) {
+			Analytics.send(
+				'pageViewed',
+				'Form',
+				{
+					formId: event.formId,
+					page: event.page,
+					title: event.title
+				}
+			);
+		}
+	}
+);
+
+Liferay.on(
+	'ddmFormSubmit', function(event) {
+		if (window.Analytics) {
+			Analytics.send(
+				'formSubmitted',
+				'Form',
+				{
+					formId: event.formId
+				}
+			);
+		}
+	}
+);
+
+Liferay.on(
+	'ddmFormView', function(event) {
+		if (window.Analytics) {
+			Analytics.send(
+				'formViewed',
+				'Form',
+				{
+					formId: event.formId,
+					title: event.title
+				}
+			);
+		}
+	}
+);
+// ]]>
+</script>
+
+	<link rel="stylesheet" href="https://www.congreso.es/o/congreso-theme/css/fontawesome/css/all.css">
+	<link rel="stylesheet" href="https://www.congreso.es/o/congreso-theme/css/estaticas.css">
+</head>
+
+<body class=" controls-visible  yui3-skin-sam guest-site signed-out public-page site">
+<!--stopindex-->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	<nav class="quick-access-nav" id="frre_quickAccessNav">
+		<h1 class="hide-accessible">Navegación</h1>
+
+		<ul>
+			
+				<li><a href="#main-content">Saltar al contenido</a></li>
+			
+
+			
+		</ul>
+	</nav>
+
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	<div class="banda_cookies_azul" id="banda_cookies">
+		<p>
+Esta web utiliza cookies de terceros y propias para optimizar el servicio, no recaba ni cede datos de carácter personal de los usuarios sin su conocimiento. Conforme a lo dispuesto en el				<a title='Title_Link_RD' aria-label='Aria_Link_RD' 
+					href="http://www.boe.es/boe/dias/2012/03/31/pdfs/BOE-A-2012-4442.pdf#page=72" target="_blank">
+artículo 22.2 de la Ley 34/2002				</a> 
+, de 11 de julio, de servicios de la sociedad de la información y de comercio electrónico,  pedimos su permiso para obtener datos estadísticos de su navegación por el sitio web		</p>
+		<a title='Aceptar seleccionadas' aria-label='Aceptar solicitud de autorización' href="#" onclick="acceptCookies();return false;">
+Aceptar seleccionadas		</a> | 
+		<a title='Aceptar todas' aria-label='Aceptar solicitud de autorización' href="#" onclick="acceptAllCookies();return false;">
+Aceptar todas		</a> | 
+		<a title='Más información (en ventana nueva)' aria-label='Más información (en ventana nueva)' href="/web/guest/cookies" target="_blank">
+Más información		</a>
+		<div>
+			<input type="checkbox" disabled="disabled" checked="checked"/><span>Necesarias|</span>
+			<input id="checkCookieTypeStadistics" type="checkbox"/><span>Estadísticas|</span>
+			<button onclick="detallesCookies()">Detalle</button>
+			<input id="cookieHeaders" type='hidden' value='Nombre|Proveedor|Utilidad|Caducidad|Categoría'/>
+			<div id="cookieDataInfo">
+				<input type='hidden' value='GUEST_LANGUAGE_ID|www.congreso.es|https://www.congreso.es/home|Utilizada para detectar el idioma seleccionado por el usuario.|1 año|Necesarias'/>
+				<input type='hidden' value='JSESSIONID|www.congreso.es|https://www.congreso.es/home|Identificador asociado a la sesión del usuario. Utilizado para conservar el estado del usuario durante la navegación en la web.|Sesión|Necesarias'/>
+				<input type='hidden' value='LFR_SESSION_STATE_20104|www.congreso.es|https://www.congreso.es/home|Identificador asociado a la sesión del usuario. Utilizado para conservar el estado del usuario durante la navegación en la web.|Sesión|Necesarias'/>
+				<input type='hidden' value='COMPANY_ID|www.congreso.es|https://www.congreso.es/home|Identifica el sitio web utilizado dentro de la aplicación.|Sesión|Necesarias'/>
+				<input type='hidden' value='COOKIE_SUPPORT|www.congreso.es|https://www.congreso.es/home|Esta cookie determina si el navegador acepta cookies.|1 año|Necesarias'/>
+				<input type='hidden' value='saved_search|www.congreso.es|https://www.congreso.es/home|Utilizada para guardar el último elemento consultado de una lista.|Sesión|Necesarias'/>
+				<input type='hidden' value='mycookieaceptthx|www.congreso.es|https://www.congreso.es/home|Almacena el consentimiento del usuario para utilizar las cookies en el sitio web y las categorías seleccionadas.|1 semana|Necesarias'/>
+				<input type='hidden' value='FGMDA3820a653|www.congreso.es|https://www.congreso.es/home|Identificador asociado a la sesión del usuario. Utilizado por las herramientas de seguridad.|Sesión|Necesarias'/>
+				<input type='hidden' value='_ga|Google Analytics|https://policies.google.com/privacy|Utilizada por Google Analytics para generar datos estadísticos acerca de cómo utiliza el visitante el sitio web.|2 años|Estadísticas'/>
+				<input type='hidden' value='_gat|Google Analytics|https://policies.google.com/privacy|Utilizada por Google Analytics para generar datos estadísticos acerca de cómo utiliza el visitante el sitio web.|1 minuto|Estadísticas'/>
+				<input type='hidden' value='_gid|Google Analytics|https://policies.google.com/privacy|Utilizada por Google Analytics para generar datos estadísticos acerca de cómo utiliza el visitante el sitio web.|1 día|Estadísticas'/>
+			</div>
+		</div>
+	</div>
+<!--startindex-->
+
+
+<div id="wrapper">
+    <!--stopindex-->
+	<header class="container-fluid p-0" >
+		<div class="top-web">
+			<div class="row mb-1 m-0">
+				<div class="col-sm-5 col-12 logo_container">
+					<!--<a class="logo custom-logo" href="https://www.congreso.es/web/guest" title="Ir a Congreso de los Diputados">-->
+					<a class="logo custom-logo" href="/home" title="Ir a Congreso de los Diputados">
+						<!--<img alt="" height="347" src="/image/layout_set_logo?img_id=690857&amp;t=1796835894071" width="351" />-->
+						<img src="/webpublica/ficherosportal/logo_actual.png" class="logo_header" alt="Logo congreso de los diputados"/>	
+					</a>
+				</div>
+				<div class="col-sm-7 col-12 text-right">
+					<div class="redes-sup text-right" style="width: fit-content; display: inline-block;">
+						<div class="portlet_idiomas">
+							<div class="opciones_rrss">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	<div class="portlet-boundary portlet-boundary_com_liferay_site_navigation_language_web_portlet_SiteNavigationLanguagePortlet_  portlet-static portlet-static-end portlet-barebone portlet-language " id="p_p_id_com_liferay_site_navigation_language_web_portlet_SiteNavigationLanguagePortlet_" >
+		<span id="p_com_liferay_site_navigation_language_web_portlet_SiteNavigationLanguagePortlet"></span>
+
+
+
+
+	
+
+	
+		
+			
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+		
+
+		
+<section class="portlet" id="portlet_com_liferay_site_navigation_language_web_portlet_SiteNavigationLanguagePortlet">
+
+
+	<div class="portlet-content">
+
+		<div class="autofit-float autofit-row portlet-header">
+			<div class="autofit-col autofit-col-expand">
+				<h2 class="portlet-title-text">Selector de idioma</h2>
+			</div>
+
+			<div class="autofit-col autofit-col-end">
+				<div class="autofit-section">
+				</div>
+			</div>
+		</div>
+
+		
+			<div class=" portlet-content-container" >
+				
+
+
+	<div class="portlet-body">
+
+
+
+	
+		
+			
+				
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+				
+
+				
+					
+						
+
+
+	
+
+		
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	    <div class="languaje_p">
+                    Bienvenidos
+            |
+                    <a href="/es/c/portal/update_language?p_l_id=696467&redirect=%2Fes%2Fopendata%2Fvotaciones%3Fp_p_id%3Dvotaciones%26p_p_lifecycle%3D0%26p_p_state%3Dnormal%26p_p_mode%3Dview%26targetLegislatura%3DXV%26targetDate%3D10%252F09%252F2025&languageId=en_GB" lang="en_GB">Welcome</a>
+            |
+                    <a href="/es/c/portal/update_language?p_l_id=696467&redirect=%2Fes%2Fopendata%2Fvotaciones%3Fp_p_id%3Dvotaciones%26p_p_lifecycle%3D0%26p_p_state%3Dnormal%26p_p_mode%3Dview%26targetLegislatura%3DXV%26targetDate%3D10%252F09%252F2025&languageId=ca_ES" lang="ca_ES">Benvinguts</a>
+            |
+                    <a href="/es/c/portal/update_language?p_l_id=696467&redirect=%2Fes%2Fopendata%2Fvotaciones%3Fp_p_id%3Dvotaciones%26p_p_lifecycle%3D0%26p_p_state%3Dnormal%26p_p_mode%3Dview%26targetLegislatura%3DXV%26targetDate%3D10%252F09%252F2025&languageId=eu_ES" lang="eu_ES">Ongi etorri</a>
+            |
+                    <a href="/es/c/portal/update_language?p_l_id=696467&redirect=%2Fes%2Fopendata%2Fvotaciones%3Fp_p_id%3Dvotaciones%26p_p_lifecycle%3D0%26p_p_state%3Dnormal%26p_p_mode%3Dview%26targetLegislatura%3DXV%26targetDate%3D10%252F09%252F2025&languageId=gl_ES" lang="gl_ES">Benvidos</a>
+            
+         &nbsp;&nbsp;&nbsp;<a  class="destacado" href="https://www.congreso.es/cem/enlaces">Enlaces</a>
+    <div>
+
+
+
+	
+	
+					
+				
+			
+		
+	
+	
+
+
+	</div>
+
+			</div>
+		
+	</div>
+</section>
+
+		
+	
+
+		
+		
+
+
+
+
+
+
+
+	</div>
+
+
+
+
+
+
+								<!--
+								  <div class="los_enlaces"> | <a href="https://www.congreso.es/web/guest/cem/enlaces">Enlaces</a></div>
+								-->
+								<!--  -->
+							<!--	
+									 | <a data-redirect="false" href="https://www.congreso.es/es/c/portal/login?p_l_id=696467" id="sign-in" rel="nofollow">Acceder</a>
+-->
+							</div>
+							
+						</div>
+						<div class="buscador-portada input-group">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	<div class="portlet-boundary portlet-boundary_cajaBuscador_  portlet-static portlet-static-end portlet-barebone  " id="p_p_id_cajaBuscador_" >
+		<span id="p_cajaBuscador"></span>
+
+
+
+
+	
+
+	
+		
+			
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+		
+
+		
+<section class="portlet" id="portlet_cajaBuscador">
+
+
+	<div class="portlet-content">
+
+		<div class="autofit-float autofit-row portlet-header">
+			<div class="autofit-col autofit-col-expand">
+				<h2 class="portlet-title-text">Caja buscador</h2>
+			</div>
+
+			<div class="autofit-col autofit-col-end">
+				<div class="autofit-section">
+				</div>
+			</div>
+		</div>
+
+		
+			<div class=" portlet-content-container" >
+				
+
+
+	<div class="portlet-body">
+
+
+
+	
+		
+			
+				
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+				
+
+				
+					
+						
+
+
+	
+
+		
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<link rel="stylesheet" type="text/css"
+	href="https://www.congreso.es/o/congreso-theme/css/modal.css">
+
+
+
+
+
+
+
+<div class="la_busqueda text-left">
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	<div class="form-group input-text-wrapper">
+
+
+
+
+
+
+
+
+
+	
+
+		
+
+		
+			
+				<input  class="field form-control my_search form-control"  id="_cajaBuscador_ip_filtroBusqueda"    name="_cajaBuscador_"   placeholder="Buscar"  type="search" value=""  role="search" aria-label="Buscar"  />
+			
+		
+
+		
+	
+
+
+
+
+
+
+
+	</div>
+
+
+
+	
+	<a href="/busqueda?p_p_id=buscador&amp;p_p_lifecycle=0" class="btn_lupeando" id="_cajaBuscador_ip_linkBusqueda" >
+		<img src="https://www.congreso.es/o/congreso-theme/images/svg/search.svg" width="22px" height="22px"
+				alt="Buscar"/>
+	</a>
+</div>
+
+
+<script type="text/javascript"
+	src="/o/buscador/js/paginationAjaxBuscador.js"></script>
+
+<script type="text/javascript">
+	
+	$( document ).ready(function() {
+		let pgMngrBuscador = new PaginationManagerBuscador();
+		
+		$('#_cajaBuscador_ip_linkBusqueda').on('click', function () {
+			let estadoInicial = {
+				filtro : $('#_cajaBuscador_ip_filtroBusqueda').val(),
+				indice : 1,
+				facetas : new Array(),
+				ordenacion : 'pubdate'
+			};
+			pgMngrBuscador.saveCookie('18618632_cdsb_apliedFilters', JSON.stringify(estadoInicial));
+		});
+		
+		$('#_cajaBuscador_ip_filtroBusqueda').on('keyup', function (e) {
+		    if (e.keyCode === 13) {
+		    	document.getElementById('_cajaBuscador_ip_linkBusqueda').click();
+		    }
+		});
+	});
+	
+</script>
+
+
+	<script type="text/javascript">
+// <![CDATA[
+AUI().use('autocomplete-highlighters', 'autocomplete', 'autocomplete-filters', function(A) {(function() {var $ = AUI.$;var _ = AUI._;
+	AUI().use( 'autocomplete', 'autocomplete-highlighters', 'autocomplete-filters',
+		    function (A) {
+		
+				var availableTags = new Array();
+	    
+				A.one('#_cajaBuscador_ip_filtroBusqueda').plug(A.Plugin.AutoComplete, {
+					minQueryLength: 3,
+					queryDelay:1000,
+					scrollIntoView: false,
+					circular: false,
+					resultHighlighter: 'phraseMatch',
+					resultFilters: 'phraseMatch',
+					source: function () {
+						let texto = $('#_cajaBuscador_ip_filtroBusqueda').val();
+						jQuery.ajax({
+							async: false,
+					 		url :'https://www.congreso.es:443/es/opendata/votaciones?p_p_id=cajaBuscador&p_p_lifecycle=2&p_p_state=normal&p_p_mode=view&p_p_resource_id=resourceAutoSuggest&p_p_cacheability=cacheLevelPage&_cajaBuscador_targetDate=10%2F09%2F2025&_cajaBuscador_targetLegislatura=XV',  
+					 		type: "POST",
+					        dataType: "json",
+					        data : {_cajaBuscador_busqueda : texto},
+							success: function(data) {
+								var arrayAux = new Array();
+								for (let i = 0; i < data.data.length; i++) {
+									arrayAux.push('"'+data.data[i]+'"');
+								};
+								
+								availableTags = arrayAux;
+							},
+							error: function(XMLHttpRequest, textStatus, errorThrown) {
+								console.error("Status: " + textStatus + "\nError: " + errorThrown);
+							}
+					 	});
+						
+						var result = availableTags;
+						return result;
+					}
+				});
+			}
+		);
+	})();});
+// ]]>
+</script>
+
+
+	
+	
+					
+				
+			
+		
+	
+	
+
+
+	</div>
+
+			</div>
+		
+	</div>
+</section>
+
+		
+	
+
+		
+		
+
+
+
+
+
+
+
+	</div>
+
+
+
+
+
+
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+			<div class="container-fluid text-center banda-azul">
+				<div class="content_menu menu-sup" id="mymenusup">
+<nav class="sort-pages modify-pages navbar navbar-expand-md navbar-light nav-justified fzi" id="navigation" role="navigation">
+    <div class="navbar-header">
+	      <button class="navbar-toggle menu_button tope" type="button" data-toggle="collapse" data-target=".js-navbar-collapse">
+	        <span class="sr-only">Desplegar menú</span>
+	        <span class="icon-bar"></span>
+	        <span class="icon-bar"></span>
+	        <span class="icon-bar"></span>
+	      </button>
+    </div>
+    
+   
+
+    <div class="collapse navbar-collapse js-navbar-collapse">
+        <ul aria-label='Páginas del sitio web' role="menubar" class="nav navbar-nav mr-auto gran_menu ">
+        	<li class="menu-resp">
+                <button class="navbar-toggle" type="button" data-toggle="collapse" data-target=".js-navbar-collapse" style="float: right; margin-top: 1rem; margin-right: 1rem;">
+                        <i class="fas fa-times mytoglett"></i>
+                </button>
+            </li>
+			<li class="item-1 first dropdown mega-dropdown myhover-menu">
+				<a class="dropdown-toggle link_ppal_menu link-con-submenu" data-toggle="dropdown" href="">
+                	<div class="link_ppal_menu_txt">Actividad Parlamentaria</div>
+                </a>
+                <ul class="dropdown-menu mega-dropdown-menu row lqs ">
+                	<li class="menu-resp"> 
+                        <button class="navbar-toggle" type="button" style="float: left; margin: 1rem 0 0 1rem;">
+                            <i class="fas fa-arrow-left dismissT"></i> 
+                        </button>
+                        <button class="navbar-toggle" type="button" data-toggle="collapse" data-target=".js-navbar-collapse" style="float: right; margin-top: 1rem; margin-right: 1rem;">
+                             <i class="fas fa-times mytoglett"></i>
+                        </button>
+                    </li>
+                	<li class="col-md-2 col-sm-12 col-12">
+                        <ul class="subseccion">
+                            <li class="dropdown-header"><a href="/actualidad">Actualidad</a></li>
+                            <li class="no_list"><a href="/agenda">Agenda</a></li>
+                            <li class="no_list"><a href="/calendario-de-sesiones-plenarias">Sesiones Plenarias</a></li>
+                            <li class="no_list"><a href="/actualidad/sesiones-de-comisiones">Sesiones de Comisiones</a></li>
+                            <li class="no_list"><a href="/sesiones-de-la-diputacion-permanente">Sesiones de la Diputación Permanente</a></li>
+                            <li class="no_list"><a href="/actas-de-acuerdos-de-la-mesa-del-congreso">Actas de acuerdos de la Mesa del Congreso</a></li>
+                            <li class="no_list"><a href="/cem/plazosenmiendas">Iniciativas legislativas en plazo de enmiendas</a></li>
+                            <li class="no_list"><a href="/ultimas-publicaciones-oficiales">Últimas publicaciones oficiales</a></li>
+                            <li class="no_list"><a href="/cem/sesplencel">Asuntos tramitados en sesión plenaria y Diputación Permanente</a></li>
+                            <li class="no_list"><a href="/congreso-en-directo">Congreso en directo</a></li>
+                            <li class="no_list"><a href="/actualidad/canal-parlamento">Canal Parlamento</a></li>
+                            <li class="no_list"><a href="/opendata/votaciones">Votaciones</a></li>
+                        </ul>
+                    </li>
+                    <li class="col-md-2 col-sm-12 col-12">
+                        <ul class="subseccion">
+                            <li class="dropdown-header"><a href="/iniciativas">Iniciativas</a></li>
+                                    <li class="no_list"><a href="/busqueda-de-iniciativas">Búsqueda de iniciativas</a></li>
+                                    <li class="no_list"><a href="/iniciativas-legislativas-aprobadas">Iniciativas legislativas aprobadas</a></li>
+                                    <li class="no_list"><a href="/proyectos-de-ley">Proyectos de ley</a></li>
+                                    <li class="no_list"><a href="/proposiciones-de-ley">Proposiciones de ley</a></li>
+                                    <li class="no_list"><a href="/proposiciones-no-de-ley">Proposiciones no de ley</a></li>
+                                    <li class="no_list"><a href="/mociones-consecuencia-de-interpelacion-urgente">Mociones consecuencia de interpelación urgente</a></li>
+                                    <li class="no_list"><a href="/propuestas-de-reforma-de-estatutos-de-autonomia">Propuestas de reforma de Estatutos de Autonomía</a></li>
+                                    <li class="no_list"><a href="/cem/eleccion-de-miembros-de-otros-organos">Elección de miembros de otros órganos</a></li>
+                                    <li class="no_list"><a href="/indice-de-iniciativas">Índice de iniciativas</a></li>
+                        </ul>
+                    </li>
+                    <li class="col-md-2 col-sm-12 col-12">
+                        <ul class="subseccion">
+                            <li class="dropdown-header"><a href="/intervenciones">Intervenciones</a></li>
+                                    <li class="no_list"><a href="/busqueda-de-intervenciones">Búsqueda de intervenciones</a></li> 
+                        </ul>
+                    </li>
+                   
+                    <li class="col-md-2 col-sm-12 col-12">
+                        <ul class="subseccion">
+                            <li class="dropdown-header"><a href="/cem/internacional">Actividad Internacional</a></li>
+                            		<li class="no_list"><a href="/cem/lineas-act-internac">Líneas directrices de la actividad internacional</a></li>
+                            		<li class="no_list"><a href="/cem/asambleas-parl">Asambleas Parlamentarias Internacionales</a></li>
+                                    <li class="no_list"><a href="../../../backoffice_doc/internacional/viajes_semana/actividad_internacional_semana.pdf" target="_blank" rel="noopener noreferrer">Actividad internacional de la semana</a></li>
+                                    <li class="no_list"><a href="/cem/visitjefest">Visitas de Jefes de Estado a las Cortes Generales</a></li> 
+                                    <li class="no_list"><a href="/cem/viajes-de-delegaciones-oficiales">Viajes de delegaciones oficiales</a></li>
+                                    <li class="no_list"><a href="/cem/viajes-de-comision">Viajes de Comisión</a></li>
+                                    <li class="no_list"><a href="/cem/conferenciasparlamentariasunioneuropea">Conferencias Parlamentarias de la Unión Europea</a></li>
+                                    <li class="no_list"><a href="/cem/foros-parlamentarios">Foros Parlamentarios</a></li>
+                                    <li class="no_list"><a href="/cem/cooperacion-parlamentaria">Cooperación Parlamentaria</a></li>
+                                    <li class="no_list"><a href="/cem/datoseconomicos">Datos económicos</a></li>
+                                    <li class="no_list"><a href="/cem/historical">Histórico</a></li>
+                        </ul>
+                    </li>
+                    <li class="col-md-2 col-sm-12 col-12">
+                        <ul class="subseccion">
+                            <li class="dropdown-header"><a href="/union-europea">Unión Europea</a></li>
+                            <li class="no_list"><a href="/cem/enlacescmue">Normativa, documentos y enlaces</a></li>
+                            <li class="no_list"><a href="/cem/congresoue">Control del principio de subsidiariedad</a></li> 
+							<li class="no_list"><a href="/cem/conferencia_europa">Conferencia sobre el Futuro de Europa</a></li> 
+                        </ul>
+                    </li>
+                </ul>
+			</li>
+			<li class="item-2 dropdown mega-dropdown myhover-menu">
+            	<a class="dropdown-toggle link_ppal_menu link-con-submenu" data-toggle="dropdown" href="">
+                	<div class="link_ppal_menu_txt">Organización de la Cámara</div>
+                </a>
+        
+                <ul class="dropdown-menu mega-dropdown-menu row lqs ">
+                    <li class="menu-resp"> 
+                        <button class="navbar-toggle" type="button" style="float: left; margin: 1rem 0 0 1rem;">
+                            <i class="fas fa-arrow-left dismissT"></i> 
+                        </button>
+                        <button class="navbar-toggle" type="button" data-toggle="collapse" data-target=".js-navbar-collapse" style="float: right; margin-top: 1rem; margin-right: 1rem;">
+                             <i class="fas fa-times mytoglett"></i>
+                        </button>
+                    </li>
+                        <li class="col-md-2 col-sm-12 col-12">
+                            <ul class="subseccion">
+                                <li class="dropdown-header"><a href="/diputados">Diputadas y Diputados</a></li>
+                                        <li class="no_list"><a href="/busqueda-de-diputados">Búsqueda</a></li>
+                                        <li class="no_list"><a href="/busqueda-de-diputados?onlyDiputadas=true">Lista de diputadas</a></li>
+                                        <li class="no_list"><a href="/diputados-sustituidos-y-sustitutos">Sustituciones</a></li>
+                                        <li class="no_list"><a href="/hemiciclo">Hemiciclo</a></li>
+                                        <li class="no_list"><a href="/cem/regecoyprotsoc">Régimen económico y de protección social de los parlamentarios</a></li>
+                                        <li class="no_list"><a href="/cem/etica-parlamentaria">Ética parlamentaria</a></li>
+                                        <li class="no_list"><a href="/presidentes-del-congreso-de-los-diputados">Presidencias del Congreso</a></li>
+                                        <li class="no_list"><a href="/diputados/asociacion-exdiputados-y-exsenadores">Asociación exdiputados y exsenadores</a></li>
+                                        <li class="no_list"><a href="/indice-historico-diputados">Archivo histórico</a></li>
+                            </ul>
+                        </li>
+                        <li class="col-md-2 col-sm-12 col-12">
+                            <ul class="subseccion">
+                                <li class="dropdown-header"><a href="/grupos">Grupos Parlamentarios</a></li>
+                                	<li class="no_list"><a href="/grupos/composicion-en-la-legislatura">Composición</a></li>
+                                    <li class="no_list"><a href="/grupos/direcciones-de-contacto-grupos">Direcciones de contacto de los Grupos Parlamentarios</a></li>
+                            </ul>
+                        </li>
+                        <li class="col-md-2 col-sm-12 col-12">
+                            <ul class="subseccion">
+                                <li class="dropdown-header"><a href="/organos">Órganos del Congreso</a></li>
+                                		<li class="no_list"><a href="/mesa">Mesa</a></li>
+                                		<li class="no_list"><a href="/junta-de-portavoces">Junta de Portavoces</a></li>
+                                		<li class="no_list"><a href="/diputacion-permanente">Diputación Permanente</a></li>
+                                        <li class="no_list"><a href="/comisiones">Comisiones</a></li>
+                                        <li class="no_list"><a href="/subcomisiones-y-ponencias">Subcomisiones, Ponencias y Grupos de Trabajo</a></li>
+                                        <li class="no_list"><a href="/organos/secretaria-general">Secretaría General</a></li>
+                                        <li class="no_list"><a href="/cem/sistema-interno-informacion">Sistema interno de información</a></li>
+                            </ul>
+                        </li>
+                </ul>
+             </li>
+			<li class="item-3 dropdown mega-dropdown myhover-menu">
+                    <a class="dropdown-toggle link_ppal_menu link-con-submenu" data-toggle="dropdown" href="">
+                        <div class="link_ppal_menu_txt">La Institución</div>
+                    </a>
+                    <ul class="dropdown-menu mega-dropdown-menu row lqs ">
+                        <li class="menu-resp"> 
+                            <button class="navbar-toggle" type="button" style="float: left; margin: 1rem 0 0 1rem;">
+                                <i class="fas fa-arrow-left dismissT"></i> 
+                            </button>
+                            <button class="navbar-toggle" type="button" data-toggle="collapse" data-target=".js-navbar-collapse" style="float: right; margin-top: 1rem; margin-right: 1rem;">
+                                 <i class="fas fa-times mytoglett"></i>
+                            </button>
+                        </li>
+                        
+                       <li class="col-md-2 col-sm-12 col-12">
+                                <ul class="subseccion">
+                                    <li class="dropdown-header"><a href="/historia-del-congreso">Historia del Congreso</a></li>
+                                    	<li class="no_list"><a href="/cem/constesp1812-1978">Constituciones Españolas (1812-1978)</a></li>
+                                    	<li class="no_list"><a href="/indice-historico-diputados">Diputados y Diputadas (1812-1977)</a></li>
+                                    	<li class="no_list"><a href="/cem/paphist">Papeles para la Historia del Congreso (1812-1977)</a></li>
+                                    	<li class="no_list"><a href="/cem/hace-200">Hace 200 años</a></li>
+                                    	<li class="no_list"><a href="/cem/historia">El Congreso (1977-actualidad)</a></li>
+                                    	<li class="no_list"><a href="/historia-del-congreso/exposiciones-celebradas">Exposiciones celebradas</a></li>
+                                    	<li class="no_list"><a href="/cem/cg-corona">La Corona y las Cortes Generales</a></li>
+                                    	<li class="no_list"><a href="/cem/sesiones-de-investidura"  rel="noopener noreferrer">Sesiones de Investidura</a></li>
+                                    	<li class="no_list"><a href="/cem/mociones-de-censura"  rel="noopener noreferrer">Mociones de censura</a></li>
+                                    	<li class="no_list"><a href="/cem/solemnes-de-apertura"  rel="noopener noreferrer">Sesiones Solemnes de Apertura</a></li>
+                                    	<li class="no_list"><a href="/cem/debates-estado-nacion"  rel="noopener noreferrer">Debates sobre el estado de la Nación</a></li>
+                                </ul>
+                            </li>
+                        	<li class="col-md-2 col-sm-12 col-12">
+                                <ul class="subseccion">
+                                    <li class="dropdown-header"><a href="/normas">Normas</a></li>
+                                    	<li class="no_list"><a href="https://constitucion.congreso.es" target="_blank" rel="noopener noreferrer">Portal de la Constitución</a></li>
+                                    	<li class="no_list"><a href="/normas/constitucion">Constitución</a></li>
+                                    	<li class="no_list"><a href="/normas/reglamento-del-congreso">Reglamento del Congreso</a></li>
+                                    	<li class="no_list"><a href="/normas/normas-de-desarrollo-del-reglamento">Normas de desarrollo del Reglamento</a></li>
+                    			</ul>
+                            </li>
+                            <li class="col-md-2 col-sm-12 col-12">
+                                <ul class="subseccion">
+                                    <li class="dropdown-header"><a href="/funciones2">Funciones</a></li>
+                                    	<li class="no_list"><a href="/cem/func">Funciones del Congreso de los Diputados</a></li>
+                                    	<li class="no_list"><a href="/cem/FuncDip">Funciones de los Diputados y Diputadas</a></li>
+                    			</ul>
+                            </li>
+                            
+                            
+                            
+                    </ul>
+                </li>
+                <li class="item-4 dropdown mega-dropdown myhover-menu">
+                    <a class="dropdown-toggle link_ppal_menu link-con-submenu" data-toggle="dropdown" href="">
+                        <div class="link_ppal_menu_txt">Información y Publicaciones </div>
+                    </a>
+                    <ul class="dropdown-menu mega-dropdown-menu row lqs ">
+                        <li class="menu-resp"> 
+                            <button class="navbar-toggle" type="button" style="float: left; margin: 1rem 0 0 1rem;">
+                                <i class="fas fa-arrow-left dismissT"></i> 
+                            </button>
+                            <button class="navbar-toggle" type="button" data-toggle="collapse" data-target=".js-navbar-collapse" style="float: right; margin-top: 1rem; margin-right: 1rem;">
+                                 <i class="fas fa-times mytoglett"></i>
+                            </button>
+                        </li>
+                         <li class="col-md-2 col-sm-12 col-12">
+                                <ul class="subseccion">
+                                    <li class="dropdown-header"><a href="/edicion-oficial">Publicaciones Oficiales</a></li>
+                                            <li class="no_list"><a href="/busqueda-de-publicaciones">Búsqueda de publicaciones</a></li>
+                                            <li class="no_list"><a href="/busqueda-por-cve">Búsqueda por CVE</a></li>
+                                            <li class="no_list"><a href="/ultimas-publicaciones-oficiales">Últimas publicaciones</a></li>
+                                            <li class="no_list"><a href="/indice-de-publicaciones">Índice de publicaciones</a></li>
+                                </ul>
+                          </li>
+                          <li class="col-md-2 col-sm-12 col-12">
+                                <ul class="subseccion">
+                                	<li class="dropdown-header"><a href="/catalogo-de-publicaciones">Catálogo de Publicaciones</a></li>
+                                	<li class="no_list"><a href="/publicaciones">Búsqueda de publicaciones</a></li>
+                                	<li class="no_list"><a href="/novedades-de-publicaciones">Novedades de publicaciones</a></li>
+                                	<li class="no_list"><a href="../../../webpublica/estudios/formulario_pedido_publicaciones.pdf" target="_blank">Formulario de pedido de publicaciones </a></li>
+                                	<li class="no_list"><a href="/cem/edielect">Edición electrónica</a></li>
+                                	<li class="no_list"><a href="/cem/regcompub">Comité Técnico de Publicaciones</a></li>
+                                </ul>
+                          </li>
+                          <li class="col-md-2 col-sm-12 col-12">
+                                <ul class="subseccion">
+                                    <li class="dropdown-header"><a href="/servicios-documentales">Servicios Documentales y Análisis</a></li>
+                                    	<li class="no_list"><a href="/cem/documentacion">Documentación</a></li>
+                                    	<li class="no_list"><a href="/cem/biblioteca">Biblioteca</a></li>
+                                    	<li class="no_list"><a href="/cem/archivo">Archivo </a></li>
+                                    	<li class="no_list"><a href="/cem/analisisecon">Análisis Económico y Presupuestario</a></li>
+                                    	<li class="no_list"><a href="/cem/presupgenerestado">Presupuestos Generales del Estado</a></li>
+                                    	<li class="no_list"><a href="/cem/oficinacienciatecnologia">Oficina de Ciencia y Tecnología</a></li>
+                                </ul>
+                          </li>
+                            <li class="col-md-2 col-sm-12 col-12">
+                            	<ul class="subseccion">
+                            		<li class="dropdown-header"><a href="/el-congreso-por-dentro">El Congreso por dentro</a></li>
+                            		<li class="no_list"><a href="/cem/plano-situacion">¿Dónde estamos?</a></li>
+                            		<li class="no_list"><a href="/cem/visita">Visitas guiadas</a></li>
+                            		<li class="no_list"><a href="/cem/tribunas">Asistencia al Pleno</a></li>
+                            		<li class="no_list"><a href="/cem/tienda">Tienda</a></li>
+                            		<li class="no_list"><a href="/informacion-practica/trabajar-en-el-congreso-de-los-diputados">Trabajar en el Congreso de los Diputados</a></li>
+                            		<li class="no_list"><a href="/cem/becsempre">Becas, seminarios, premios y congresos</a></li>
+                            		<li class="no_list"><a href="/docu/planes/plan_sostenibilidad_medioambiental_2022.pdf" target="_blank">Plan de Sostenibilidad Medioambiental</a></li>
+                            		<!--<li class="no_list"><a href="/cem/eficienciaenerg">Ahorro, eficiencia energética y sostenibilidad ambiental</a></li>-->
+                            	</ul>
+                            </li>
+
+                            <li class="col-md-2 col-sm-12 col-12">
+                                <ul class="subseccion">
+                                    <li class="dropdown-header"><a href="/atencion-al-ciudadano">Atención al ciudadano</a></li>
+                                    <li class="no_list"><a href="/cem/infoparlam">Información</a></li>
+                                    <li class="no_list"><a href="/cem/horarioregistro">Horario de Registro</a></li>
+                                    <li class="no_list"><a href="/cem/servselldoc">Servicio de sellado de documentos</a></li>
+                                </ul>
+                            </li>
+
+ 
+                    </ul>
+                </li>
+                <li class="item-5 dropdown mega-dropdown myhover-menu">
+                    <a class="dropdown-toggle link_ppal_menu link-con-submenu" data-toggle="dropdown" href="">
+                        <div class="link_ppal_menu_txt">Sala de Prensa </div>
+                    </a>
+                    <ul class="dropdown-menu mega-dropdown-menu row lqs ">
+                        <li class="menu-resp"> 
+                            <button class="navbar-toggle" type="button" style="float: left; margin: 1rem 0 0 1rem;">
+                                <i class="fas fa-arrow-left dismissT"></i> 
+                            </button>
+                            <button class="navbar-toggle" type="button" data-toggle="collapse" data-target=".js-navbar-collapse" style="float: right; margin-top: 1rem; margin-right: 1rem;">
+                                 <i class="fas fa-times mytoglett"></i>
+                            </button>
+                        </li>
+							<li class="col-md-2 col-sm-12 col-12">
+                                <ul class="subseccion">
+                                    <li class="dropdown-header"><a href="/congreso-en-directo">Congreso TV</a></li>
+									<li class="no_list"><a href="/congreso-en-directo">Congreso en directo</a></li>
+									<li class="no_list"><a href="/archivo-audiovisual">Archivo audiovisual</a></li>
+									<li class="no_list"><a href="/actualidad/canal-parlamento">Canal Parlamento</a></li>
+                                    <li class="no_list"><a href="/videoteca">Videoteca</a></li>
+                                </ul>
+                            </li>
+                            <li class="col-md-2 col-sm-12 col-12">
+                                <ul class="subseccion">
+                                    <li class="dropdown-header"><a href="/notas-de-prensa">Notas de prensa</a></li>
+                                </ul>
+                            </li>
+                            <li class="col-md-2 col-sm-12 col-12">
+                                <ul class="subseccion">
+                                    <li class="dropdown-header"><a href="/fotonoticias">Fotonoticias</a></li>
+                                </ul>
+                            </li>
+                            <li class="col-md-2 col-sm-12 col-12">
+                                <ul class="subseccion">
+                                    <li class="no_list"><a href="https://blog.congreso.es/" target="_blank" rel="noopener noreferrer">Blog Fuera de Agenda</a></li>
+                                    <li class="no_list"><a href="https://congresoexplicado.es" target="_blank" rel="noopener noreferrer">Tu Parlamento</a></li>
+                                </ul>
+                            </li>
+                    </ul>
+                </li>
+        </ul>
+
+    </div>
+</nav>				</div>
+			</div>
+	</header>
+	<!--startindex-->
+	<div class="cuerpo-total">
+		<div class="capa_semitransparente"></div>
+		<div class="container-body">
+			<section id="content">
+
+
+
+
+<div class="internals-pages" id="main-content" role="main">
+	<div class="portlet-layout row">
+		<div class="col-md-12  portlet-column-only" id="column-0">
+			<div class="portlet-dropzone portlet-column-content portlet-column-content-only" id="layout-column_column-0">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	<div class="portlet-boundary portlet-boundary_com_liferay_site_navigation_breadcrumb_web_portlet_SiteNavigationBreadcrumbPortlet_  portlet-static portlet-static-end portlet-barebone portlet-breadcrumb " id="p_p_id_com_liferay_site_navigation_breadcrumb_web_portlet_SiteNavigationBreadcrumbPortlet_INSTANCE_rTyTheLcsxaV_" >
+		<span id="p_com_liferay_site_navigation_breadcrumb_web_portlet_SiteNavigationBreadcrumbPortlet_INSTANCE_rTyTheLcsxaV"></span>
+
+
+
+
+	
+
+	
+		
+			
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+		
+
+		
+<section class="portlet" id="portlet_com_liferay_site_navigation_breadcrumb_web_portlet_SiteNavigationBreadcrumbPortlet_INSTANCE_rTyTheLcsxaV">
+
+
+	<div class="portlet-content">
+
+		<div class="autofit-float autofit-row portlet-header">
+			<div class="autofit-col autofit-col-expand">
+				<h2 class="portlet-title-text">Ruta de navegación</h2>
+			</div>
+
+			<div class="autofit-col autofit-col-end">
+				<div class="autofit-section">
+				</div>
+			</div>
+		</div>
+
+		
+			<div class=" portlet-content-container" >
+				
+
+
+	<div class="portlet-body">
+
+
+
+	
+		
+			
+				
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+				
+
+				
+					
+						
+
+
+	
+
+		
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<nav aria-label="Ruta de navegación" id="_com_liferay_site_navigation_breadcrumb_web_portlet_SiteNavigationBreadcrumbPortlet_INSTANCE_rTyTheLcsxaV_breadcrumbs-defaultScreen">
+	
+
+		
+
+			<ul class="breadcrumb breadcrumb-horizontal">
+
+
+			<li class="" >
+					<a
+
+						href="https://www.congreso.es/es/home"
+
+					>
+
+				HOME
+
+					</a>
+			</li>
+
+			<li class="" >
+					<a
+
+						href="https://www.congreso.es/es/datos-abiertos"
+
+					>
+
+				Datos Abiertos
+
+					</a>
+			</li>
+
+			<li class="active" aria-current="page">
+
+				Votaciones
+
+			</li>
+	</ul>
+
+	
+</nav>
+
+	
+	
+					
+				
+			
+		
+	
+	
+
+
+	</div>
+
+			</div>
+		
+	</div>
+</section>
+
+		
+	
+
+		
+		
+
+
+
+
+
+
+
+	</div>
+
+
+
+
+
+
+</div>
+		</div>
+	</div>
+	<div class="portlet-layout row">
+		<div class="col-md-3 d-none d-md-block portlet-column portlet-column-first" id="column-1">
+			<div class="portlet-dropzone portlet-column-content portlet-column-content-first" id="layout-column_column-1">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	<div class="portlet-boundary portlet-boundary_com_liferay_site_navigation_menu_web_portlet_SiteNavigationMenuPortlet_  portlet-static portlet-static-end portlet-barebone portlet-navigation " id="p_p_id_com_liferay_site_navigation_menu_web_portlet_SiteNavigationMenuPortlet_INSTANCE_6iP5z1fw3S16_" >
+		<span id="p_com_liferay_site_navigation_menu_web_portlet_SiteNavigationMenuPortlet_INSTANCE_6iP5z1fw3S16"></span>
+
+
+
+
+	
+
+	
+		
+			
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+		
+
+		
+<section class="portlet" id="portlet_com_liferay_site_navigation_menu_web_portlet_SiteNavigationMenuPortlet_INSTANCE_6iP5z1fw3S16">
+
+
+	<div class="portlet-content">
+
+		<div class="autofit-float autofit-row portlet-header">
+			<div class="autofit-col autofit-col-expand">
+				<h2 class="portlet-title-text">Menú de navegación</h2>
+			</div>
+
+			<div class="autofit-col autofit-col-end">
+				<div class="autofit-section">
+				</div>
+			</div>
+		</div>
+
+		
+			<div class=" portlet-content-container" >
+				
+
+
+	<div class="portlet-body">
+
+
+
+	
+		
+			
+				
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+				
+
+				
+					
+						
+
+
+	
+
+		
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+	<div id="navbar_com_liferay_site_navigation_menu_web_portlet_SiteNavigationMenuPortlet_INSTANCE_6iP5z1fw3S16">
+		<ul class="navbar-site split-button-dropdowns">
+
+
+
+
+
+
+					<li>
+						<a class=" btn btn-default" href='https://www.congreso.es/es/portal-educativo' ><span>Portal Educativo</span></a>
+
+					</li>
+
+
+
+
+
+
+					<li>
+						<a class=" btn btn-default" href='https://www.congreso.es/es/cem/transparencia' ><span>Portal de Transparencia</span></a><button aria-expanded='false' aria-haspopup='true' class=' btn btn-default dropdown-toggle' data-toggle='dropdown' type='button'><span class='caret'></span><span class='sr-only'>Alternar</span></button>
+
+							<ul class="child-menu dropdown-menu" role="menu">
+
+
+									<li class="" id="layout_2385" role="presentation">
+										<a href="https://www.congreso.es/es/cem/transp"  role="menuitem">Sobre la transparencia</a>
+									</li>
+
+
+									<li class="" id="layout_1813" role="presentation">
+										<a href="https://www.congreso.es/es/cem/infinstit"  role="menuitem">Información institucional y organizativa</a>
+									</li>
+
+
+									<li class="" id="layout_2346" role="presentation">
+										<a href="https://www.congreso.es/es/cem/infeco"  role="menuitem">Información económica, presupuestaria y contractual</a>
+									</li>
+
+
+									<li class="" id="layout_2386" role="presentation">
+										<a href="https://www.congreso.es/es/cem/infciud"  role="menuitem">Acceso a la información y relación con la ciudadanía</a>
+									</li>
+
+
+									<li class="" id="layout_3052" role="presentation">
+										<a href="https://www.congreso.es/es/cem/parlamento-abierto"  role="menuitem">I Plan de Parlamento Abierto del Congreso de los Diputados (2025 - 2027)</a>
+									</li>
+							</ul>
+					</li>
+
+
+
+
+
+
+					<li>
+						<a class=" btn btn-default" href='https://www.congreso.es/es/cem/igualdad' ><span>Portal de Igualdad</span></a><button aria-expanded='false' aria-haspopup='true' class=' btn btn-default dropdown-toggle' data-toggle='dropdown' type='button'><span class='caret'></span><span class='sr-only'>Alternar</span></button>
+
+							<ul class="child-menu dropdown-menu" role="menu">
+
+
+									<li class="" id="layout_2748" role="presentation">
+										<a href="https://www.congreso.es/es/cem/plan_de_igualdad"  role="menuitem">Plan de igualdad: seguimiento y evaluación</a>
+									</li>
+
+
+									<li class="" id="layout_2749" role="presentation">
+										<a href="https://www.congreso.es/es/cem/medidas_organizativas"  role="menuitem">Medidas organizativas y transversalidad</a>
+									</li>
+
+
+									<li class="" id="layout_2750" role="presentation">
+										<a href="https://www.congreso.es/es/cem/acceso_empleo"  role="menuitem">Acceso al empleo público</a>
+									</li>
+
+
+									<li class="" id="layout_2751" role="presentation">
+										<a href="https://www.congreso.es/es/cem/carrera_profesional"  role="menuitem">Carrera profesional y retribuciones del personal funcionario y laboral de las Cortes Generales</a>
+									</li>
+
+
+									<li class="" id="layout_2753" role="presentation">
+										<a href="https://www.congreso.es/es/cem/representatividad"  role="menuitem">Representatividad</a>
+									</li>
+
+
+									<li class="" id="layout_2754" role="presentation">
+										<a href="https://www.congreso.es/es/cem/tiempo_de_trabajo"  role="menuitem">Tiempo de trabajo, conciliación y corresponsabilidad</a>
+									</li>
+
+
+									<li class="" id="layout_2755" role="presentation">
+										<a href="https://www.congreso.es/es/cem/salud_laboral"  role="menuitem">Salud laboral, prevención del acoso y violencia de género</a>
+									</li>
+
+
+									<li class="" id="layout_2756" role="presentation">
+										<a href="https://www.congreso.es/es/cem/comunicacion"  role="menuitem">Comunicación y lenguaje inclusivo</a>
+									</li>
+							</ul>
+					</li>
+
+
+
+
+
+
+					<li>
+						<a class=" btn btn-default" href='https://www.congreso.es/es/datos-abiertos' ><span>Datos Abiertos</span></a><button aria-expanded='false' aria-haspopup='true' class=' btn btn-default dropdown-toggle' data-toggle='dropdown' type='button'><span class='caret'></span><span class='sr-only'>Alternar</span></button>
+
+							<ul class="child-menu dropdown-menu" role="menu">
+
+
+									<li class="active" id="layout_1291" role="presentation">
+										<a href="https://www.congreso.es/es/opendata/votaciones"  role="menuitem">Votaciones</a>
+									</li>
+
+
+									<li class="" id="layout_1292" role="presentation">
+										<a href="https://www.congreso.es/es/opendata/diputados"  role="menuitem">Diputados y Diputadas</a>
+									</li>
+
+
+									<li class="" id="layout_1293" role="presentation">
+										<a href="https://www.congreso.es/es/opendata/iniciativas"  role="menuitem">Iniciativas</a>
+									</li>
+
+
+									<li class="" id="layout_1294" role="presentation">
+										<a href="https://www.congreso.es/es/opendata/intervenciones"  role="menuitem">Intervenciones</a>
+									</li>
+
+
+									<li class="" id="layout_1295" role="presentation">
+										<a href="https://www.congreso.es/es/opendata/organos"  role="menuitem">Órganos del Congreso</a>
+									</li>
+							</ul>
+					</li>
+
+
+
+
+
+
+					<li>
+						<a class=" btn btn-default" href='https://www.congreso.es/es/destacados' ><span>Destacados</span></a><button aria-expanded='false' aria-haspopup='true' class=' btn btn-default dropdown-toggle' data-toggle='dropdown' type='button'><span class='caret'></span><span class='sr-only'>Alternar</span></button>
+
+							<ul class="child-menu dropdown-menu" role="menu">
+
+
+									<li class="" id="layout_2890" role="presentation">
+										<a href="https://www.congreso.es/es/cem/disolucion"  role="menuitem">Disolución del Congreso de los Diputados y del Senado y convocatoria de elecciones</a>
+									</li>
+
+
+									<li class="" id="layout_2893" role="presentation">
+										<a href="https://www.congreso.es/es/cem/presentacion-credenciales"  role="menuitem">Información sobre la presentación de credenciales</a>
+									</li>
+							</ul>
+					</li>
+
+
+
+
+
+
+					<li>
+						<a class=" btn btn-default" href='https://www.congreso.es/es/cem/enlaces' ><span>Enlaces</span></a><button aria-expanded='false' aria-haspopup='true' class=' btn btn-default dropdown-toggle' data-toggle='dropdown' type='button'><span class='caret'></span><span class='sr-only'>Alternar</span></button>
+
+							<ul class="child-menu dropdown-menu" role="menu">
+
+
+									<li class="" id="layout_2472" role="presentation">
+										<a href="https://www.congreso.es/es/cem/espana"  role="menuitem">España</a>
+									</li>
+
+
+									<li class="" id="layout_2473" role="presentation">
+										<a href="https://www.congreso.es/es/cem/international-parliamentary-assemblies"  role="menuitem">Asambleas Interparlamentarias</a>
+									</li>
+
+
+									<li class="" id="layout_2474" role="presentation">
+										<a href="https://www.congreso.es/es/cem/parlamentos-y-asambleas"  role="menuitem">Parlamentos y Asambleas Parlamentarias Internacionales</a>
+									</li>
+							</ul>
+					</li>
+
+
+
+
+
+					<li>
+						<a class=" btn btn-default" href='https://www.congreso.es/es/mapa-web' ><span>Mapa Web</span></a>
+
+					</li>
+
+
+
+
+
+					<li>
+						<a class=" btn btn-default" href='https://www.congreso.es/es/cem/aviso-legal' ><span>Aviso legal</span></a>
+
+					</li>
+
+
+
+
+
+					<li>
+						<a class=" btn btn-default" href='https://www.congreso.es/es/cem/proteccion-de-datos' ><span>Protección de datos</span></a>
+
+					</li>
+		</ul>
+	</div>
+
+
+	
+	
+	
+
+
+	
+	
+					
+				
+			
+		
+	
+	
+
+
+	</div>
+
+			</div>
+		
+	</div>
+</section>
+
+		
+	
+
+		
+		
+
+
+
+
+
+
+
+	</div>
+
+
+
+
+
+
+</div>
+		</div>
+		<div class="col-md-9 portlet-column portlet-column-last" id="column-2">
+			<div class="portlet-dropzone portlet-column-content portlet-column-content-last" id="layout-column_column-2">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	<div class="portlet-boundary portlet-boundary_votaciones_  portlet-static portlet-static-end portlet-barebone  " id="p_p_id_votaciones_" >
+		<span id="p_votaciones"></span>
+
+
+
+
+	
+
+	
+		
+			
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+		
+
+		
+<section class="portlet" id="portlet_votaciones">
+
+
+	<div class="portlet-content">
+
+		<div class="autofit-float autofit-row portlet-header">
+			<div class="autofit-col autofit-col-expand">
+				<h2 class="portlet-title-text">Votaciones</h2>
+			</div>
+
+			<div class="autofit-col autofit-col-end">
+				<div class="autofit-section">
+				</div>
+			</div>
+		</div>
+
+		
+			<div class=" portlet-content-container" >
+				
+
+
+	<div class="portlet-body">
+
+
+
+	
+		
+			
+				
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+				
+
+				
+					
+						
+
+
+	
+
+		
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<link rel="stylesheet" href="https://www.congreso.es/o/congreso-theme/css/agenda/calendar.css">
+<script type="text/javascript" src="https://www.congreso.es/o/congreso-theme/js/calendarManager.js"></script>
+
+
+
+
+
+
+
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="container container-body">
+	<div class="row">
+		<div class="col-lg-9 col-md-8 col-sm-7 col-12 agenda">
+			<h2 class="titular-seccion">
+				Votaciones
+			</h2>
+			<div class="filtros f-iniciativas">
+				<div class="ml-2 d-inline-block">
+					<div class="select-text">
+						
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="form-group input-select-wrapper">
+	
+
+	
+
+	<select class="form-control"  id="_votaciones_legislatura"  name="_votaciones_" onChange="onChangeLegislatura()"    aria-label="Legislatura" >
+		
+
+		
+
+		<option class=""  selected  value="15"  >
+
+XV Legislatura (2023-Actualidad)</option>
+							
+								
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<option class=""    value="14"  >
+
+XIV Legislatura (2019-2023)</option>
+							
+								
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<option class=""    value="13"  >
+
+XIII Legislatura (2019-2019)</option>
+							
+								
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<option class=""    value="12"  >
+
+XII Legislatura (2016-2019)</option>
+							
+								
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<option class=""    value="11"  >
+
+XI Legislatura (2016-2016)</option>
+							
+								
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<option class=""    value="10"  >
+
+X Legislatura (2011-2016)</option>
+	</select>
+
+	
+
+	
+</div>
+
+
+					</div>
+				</div>
+			</div>
+			<div class="cuerpo-votaciones">
+			
+				
+					
+				
+					
+					
+					
+				
+					
+						<div class="row">
+							<div class="col-md-6 col-sm-12 col-12">
+								
+								<h3>
+									Sesión Plenaria número 130
+								</h3>
+							</div>
+							<div class="col-md-4 col-sm-8 col-8 mt-2">
+								Fecha : 10/09/2025
+							</div>
+							<div class="col-md-2 col-sm-4 col-4 text-right">
+								
+									<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/VOT_20250910213531.zip" target="_blank" download class="btn btn-primary btn-vot">
+										ZIP
+									</a>
+								
+							</div>
+						</div>
+						
+						
+						
+						
+							
+						
+							
+							<div id="accordionVot1" class="accord">
+								<div id="headingPleno1"
+									data-toggle="collapse"
+									data-target="#collapseVot1"
+									aria-expanded="true"
+									aria-controls="collapseVot1">
+									<h4>
+										III.<i class="fas fa-arrow-circle-down"></i>
+										Proposiciones no de Ley.
+									</h4>
+								</div>
+								<div id="collapseVot1"
+									class="collapse c_vot"
+									aria-labelledby="headingVot1"
+									data-parent="#accordionVot1">
+									
+									
+									
+
+										
+										<div id="accordionEst1" class="accord">
+											<div id="headingEst1" data-toggle="collapse"
+											data-target="#collapseEst1" aria-expanded="true"
+											aria-controls="collapseEst1">
+												<h5 class="con_est">
+													<i class="fas fa-arrow-circle-down"></i> Proposición no de Ley del Grupo Parlamentario Popular en el Congreso, relativa a garantizar la igualdad de los españoles para afrontar el inicio del curso escolar 2025/2026.
+												</h5>
+											</div>
+
+											
+												 
+												<a href="/busqueda-de-iniciativas?p_p_id=iniciativas&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_iniciativas_mode=mostrarDetalle
+													&_iniciativas_legislatura=XV
+													&_iniciativas_id=162/000566" class="n_exp" target="_blank">
+													(Núm. expte. 162/000566)
+												</a>
+											
+											
+											
+
+											<div id="collapseEst1" class="collapse c_vot"
+												aria-labelledby="headingEst1"
+												data-parent="#accordionEst1">
+												
+												
+												
+																			
+													
+													
+														
+														<div id="accordionVot2" class="accord">
+															<div id="headingPleno2"
+																data-toggle="collapse"
+																data-target="#collapseVot2"
+																aria-expanded="true"
+																aria-controls="collapseVot2">
+																<h5>
+																	<i class="fas fa-arrow-circle-down"></i>
+																	Votación separada por puntos.
+																</h5>
+															</div>
+															<div id="collapseVot2"
+																class="collapse c_vot"
+																aria-labelledby="headingVot2"
+																data-parent="#accordionVot2">
+																
+																
+																
+																	
+																	<div id="accordionEst2" class="accord">
+																		<div id="headingEst2" data-toggle="collapse"
+																		data-target="#collapseEst2" aria-expanded="true"
+																		aria-controls="collapseEst2">
+																			<h6 class="con_est">
+																				<i class="fas fa-arrow-circle-down"></i> Punto 1.
+																			</h6>
+																		</div>
+																		
+																		<div id="collapseEst2" class="collapse c_vot"
+																			aria-labelledby="headingEst2"
+																			data-parent="#accordionEst2">
+																			<div class="row estadistica">
+																				<div class="col-md-5 col-sm-12 col-12 mb-2 est_num">
+																					<div class="result_vot">
+																					
+																						
+																					
+																						
+																							<p>Si: 184</p>
+																							<p>No: 157</p>
+																							<p>Abstenciones: 7</p>
+																						
+																					
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion001/VOT_20250910213531.pdf" target="_blank" class="btn btn-primary btn-vot">
+																								Detalle
+																							</a>
+																						
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion001/VOT_20250910213531.xml" target="_blank" download class="btn btn-primary btn-vot">
+																								XML
+																							</a>
+																						
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion001/VOT_20250910213532.json" target="_blank" download class="btn btn-primary btn-vot">
+																								JSON
+																							</a>
+																						
+																						
+																					</div>
+																				</div>
+																				<div class="col-md-7 col-sm-12 col-12 text-right est_graf">
+																					
+																						<img class="img_graf_vot" src="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion001/VOT_20250910213531.png"	alt="grafica" />
+																					
+																				</div>
+																			</div>
+																		</div>
+																	</div>
+																
+																	
+																	<div id="accordionEst3" class="accord">
+																		<div id="headingEst3" data-toggle="collapse"
+																		data-target="#collapseEst3" aria-expanded="true"
+																		aria-controls="collapseEst3">
+																			<h6 class="con_est">
+																				<i class="fas fa-arrow-circle-down"></i> Punto 2.
+																			</h6>
+																		</div>
+																		
+																		<div id="collapseEst3" class="collapse c_vot"
+																			aria-labelledby="headingEst3"
+																			data-parent="#accordionEst3">
+																			<div class="row estadistica">
+																				<div class="col-md-5 col-sm-12 col-12 mb-2 est_num">
+																					<div class="result_vot">
+																					
+																						
+																					
+																						
+																							<p>Si: 176</p>
+																							<p>No: 165</p>
+																							<p>Abstenciones: 7</p>
+																						
+																					
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion002/VOT_20250910213531.pdf" target="_blank" class="btn btn-primary btn-vot">
+																								Detalle
+																							</a>
+																						
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion002/VOT_20250910213532.xml" target="_blank" download class="btn btn-primary btn-vot">
+																								XML
+																							</a>
+																						
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion002/VOT_20250910213534.json" target="_blank" download class="btn btn-primary btn-vot">
+																								JSON
+																							</a>
+																						
+																						
+																					</div>
+																				</div>
+																				<div class="col-md-7 col-sm-12 col-12 text-right est_graf">
+																					
+																						<img class="img_graf_vot" src="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion002/VOT_20250910213531.png"	alt="grafica" />
+																					
+																				</div>
+																			</div>
+																		</div>
+																	</div>
+																
+																	
+																	<div id="accordionEst4" class="accord">
+																		<div id="headingEst4" data-toggle="collapse"
+																		data-target="#collapseEst4" aria-expanded="true"
+																		aria-controls="collapseEst4">
+																			<h6 class="con_est">
+																				<i class="fas fa-arrow-circle-down"></i> Punto 3. 
+																			</h6>
+																		</div>
+																		
+																		<div id="collapseEst4" class="collapse c_vot"
+																			aria-labelledby="headingEst4"
+																			data-parent="#accordionEst4">
+																			<div class="row estadistica">
+																				<div class="col-md-5 col-sm-12 col-12 mb-2 est_num">
+																					<div class="result_vot">
+																					
+																						
+																					
+																						
+																							<p>Si: 171</p>
+																							<p>No: 166</p>
+																							<p>Abstenciones: 11</p>
+																						
+																					
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion003/VOT_20250910213531.pdf" target="_blank" class="btn btn-primary btn-vot">
+																								Detalle
+																							</a>
+																						
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion003/VOT_20250910213534.xml" target="_blank" download class="btn btn-primary btn-vot">
+																								XML
+																							</a>
+																						
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion003/VOT_20250910213535.json" target="_blank" download class="btn btn-primary btn-vot">
+																								JSON
+																							</a>
+																						
+																						
+																					</div>
+																				</div>
+																				<div class="col-md-7 col-sm-12 col-12 text-right est_graf">
+																					
+																						<img class="img_graf_vot" src="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion003/VOT_20250910213531.png"	alt="grafica" />
+																					
+																				</div>
+																			</div>
+																		</div>
+																	</div>
+																
+																	
+																	<div id="accordionEst5" class="accord">
+																		<div id="headingEst5" data-toggle="collapse"
+																		data-target="#collapseEst5" aria-expanded="true"
+																		aria-controls="collapseEst5">
+																			<h6 class="con_est">
+																				<i class="fas fa-arrow-circle-down"></i> Punto 4.
+																			</h6>
+																		</div>
+																		
+																		<div id="collapseEst5" class="collapse c_vot"
+																			aria-labelledby="headingEst5"
+																			data-parent="#accordionEst5">
+																			<div class="row estadistica">
+																				<div class="col-md-5 col-sm-12 col-12 mb-2 est_num">
+																					<div class="result_vot">
+																					
+																						
+																					
+																						
+																							<p>Si: 179</p>
+																							<p>No: 157</p>
+																							<p>Abstenciones: 12</p>
+																						
+																					
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion004/VOT_20250910213532.pdf" target="_blank" class="btn btn-primary btn-vot">
+																								Detalle
+																							</a>
+																						
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion004/VOT_20250910213535.xml" target="_blank" download class="btn btn-primary btn-vot">
+																								XML
+																							</a>
+																						
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion004/VOT_20250910213536.json" target="_blank" download class="btn btn-primary btn-vot">
+																								JSON
+																							</a>
+																						
+																						
+																					</div>
+																				</div>
+																				<div class="col-md-7 col-sm-12 col-12 text-right est_graf">
+																					
+																						<img class="img_graf_vot" src="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion004/VOT_20250910213531.png"	alt="grafica" />
+																					
+																				</div>
+																			</div>
+																		</div>
+																	</div>
+																
+																	
+																	<div id="accordionEst6" class="accord">
+																		<div id="headingEst6" data-toggle="collapse"
+																		data-target="#collapseEst6" aria-expanded="true"
+																		aria-controls="collapseEst6">
+																			<h6 class="con_est">
+																				<i class="fas fa-arrow-circle-down"></i> Punto 5.
+																			</h6>
+																		</div>
+																		
+																		<div id="collapseEst6" class="collapse c_vot"
+																			aria-labelledby="headingEst6"
+																			data-parent="#accordionEst6">
+																			<div class="row estadistica">
+																				<div class="col-md-5 col-sm-12 col-12 mb-2 est_num">
+																					<div class="result_vot">
+																					
+																						
+																					
+																						
+																							<p>Si: 146</p>
+																							<p>No: 202</p>
+																							<p>Abstenciones: 0</p>
+																						
+																					
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion005/VOT_20250910213532.pdf" target="_blank" class="btn btn-primary btn-vot">
+																								Detalle
+																							</a>
+																						
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion005/VOT_20250910213536.xml" target="_blank" download class="btn btn-primary btn-vot">
+																								XML
+																							</a>
+																						
+																						
+																							<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion005/VOT_20250910213537.json" target="_blank" download class="btn btn-primary btn-vot">
+																								JSON
+																							</a>
+																						
+																						
+																					</div>
+																				</div>
+																				<div class="col-md-7 col-sm-12 col-12 text-right est_graf">
+																					
+																						<img class="img_graf_vot" src="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion005/VOT_20250910213531.png"	alt="grafica" />
+																					
+																				</div>
+																			</div>
+																		</div>
+																	</div>
+																
+															</div>
+														</div>
+													
+												
+											</div>
+										</div>
+										
+									
+
+										
+										<div id="accordionEst7" class="accord">
+											<div id="headingEst7" data-toggle="collapse"
+											data-target="#collapseEst7" aria-expanded="true"
+											aria-controls="collapseEst7">
+												<h5 class="con_est">
+													<i class="fas fa-arrow-circle-down"></i> Proposición no de Ley del Grupo Parlamentario Socialista, sobre el impulso de la Agenda 2030.
+
+												</h5>
+											</div>
+
+											
+												 
+												<a href="/busqueda-de-iniciativas?p_p_id=iniciativas&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_iniciativas_mode=mostrarDetalle
+													&_iniciativas_legislatura=XV
+													&_iniciativas_id=162/000556" class="n_exp" target="_blank">
+													(Núm. expte. 162/000556)
+												</a>
+											
+											
+											
+
+											<div id="collapseEst7" class="collapse c_vot"
+												aria-labelledby="headingEst7"
+												data-parent="#accordionEst7">
+												
+												
+													<div class="row estadistica">
+														<div class="col-md-5 col-sm-12 col-12 mb-2 est_num">
+															<div class="result_vot">
+															
+																
+																
+																
+																	<p>Si: 171</p>
+																	<p>No: 170</p>
+																	<p>Abstenciones: 7</p>
+																
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion006/VOT_20250910213532.pdf" target="_blank" class="btn btn-primary btn-vot">
+																		Detalle
+																	</a>
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion006/VOT_20250910213537.xml" target="_blank" download class="btn btn-primary btn-vot">
+																		XML
+																	</a>
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion006/VOT_20250910213539.json" target="_blank" download class="btn btn-primary btn-vot">
+																		JSON
+																	</a>
+																
+																
+																
+															</div>
+														</div>
+														<div class="col-md-7 col-sm-12 col-12 text-right est_graf">
+															
+																<img class="img_graf_vot" src="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion006/VOT_20250910213531.png"	alt="grafica" />
+															
+														</div>
+													</div>			
+												
+												
+												
+											</div>
+										</div>
+										
+									
+								</div>
+							</div>
+							
+						
+						
+							
+						
+							
+							<div id="accordionVot3" class="accord">
+								<div id="headingPleno3"
+									data-toggle="collapse"
+									data-target="#collapseVot3"
+									aria-expanded="true"
+									aria-controls="collapseVot3">
+									<h4>
+										IV.<i class="fas fa-arrow-circle-down"></i>
+										Mociones consecuencia de interpelaciones urgentes.
+									</h4>
+								</div>
+								<div id="collapseVot3"
+									class="collapse c_vot"
+									aria-labelledby="headingVot3"
+									data-parent="#accordionVot3">
+									
+									
+									
+
+										
+										<div id="accordionEst8" class="accord">
+											<div id="headingEst8" data-toggle="collapse"
+											data-target="#collapseEst8" aria-expanded="true"
+											aria-controls="collapseEst8">
+												<h5 class="con_est">
+													<i class="fas fa-arrow-circle-down"></i> Moción consecuencia de interpelación urgente del Grupo Parlamentario VOX, sobre las medidas que va a adoptar el Gobierno desde el Ministerio de Hacienda para combatir la corrupción.
+												</h5>
+											</div>
+
+											
+												 
+												<a href="/busqueda-de-iniciativas?p_p_id=iniciativas&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_iniciativas_mode=mostrarDetalle
+													&_iniciativas_legislatura=XV
+													&_iniciativas_id=173/000113" class="n_exp" target="_blank">
+													(Núm. expte. 173/000113)
+												</a>
+											
+											
+											
+
+											<div id="collapseEst8" class="collapse c_vot"
+												aria-labelledby="headingEst8"
+												data-parent="#accordionEst8">
+												
+												
+													<div class="row estadistica">
+														<div class="col-md-5 col-sm-12 col-12 mb-2 est_num">
+															<div class="result_vot">
+															
+																
+																
+																
+																	<p>Si: 33</p>
+																	<p>No: 177</p>
+																	<p>Abstenciones: 138</p>
+																
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion007/VOT_20250910213533.pdf" target="_blank" class="btn btn-primary btn-vot">
+																		Detalle
+																	</a>
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion007/VOT_20250910213539.xml" target="_blank" download class="btn btn-primary btn-vot">
+																		XML
+																	</a>
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion007/VOT_20250910213540.json" target="_blank" download class="btn btn-primary btn-vot">
+																		JSON
+																	</a>
+																
+																
+																
+															</div>
+														</div>
+														<div class="col-md-7 col-sm-12 col-12 text-right est_graf">
+															
+																<img class="img_graf_vot" src="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion007/VOT_20250910213531.png"	alt="grafica" />
+															
+														</div>
+													</div>			
+												
+												
+												
+											</div>
+										</div>
+										
+									
+
+										
+										<div id="accordionEst9" class="accord">
+											<div id="headingEst9" data-toggle="collapse"
+											data-target="#collapseEst9" aria-expanded="true"
+											aria-controls="collapseEst9">
+												<h5 class="con_est">
+													<i class="fas fa-arrow-circle-down"></i> Moción consecuencia de interpelación urgente del Grupo Parlamentario Popular en el Congreso, sobre las múltiples tramas corruptas que actuaban en el Gobierno y, especialmente, en el Ministerio de Hacienda.
+												</h5>
+											</div>
+
+											
+												 
+												<a href="/busqueda-de-iniciativas?p_p_id=iniciativas&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_iniciativas_mode=mostrarDetalle
+													&_iniciativas_legislatura=XV
+													&_iniciativas_id=173/000114" class="n_exp" target="_blank">
+													(Núm. expte. 173/000114)
+												</a>
+											
+											
+											
+
+											<div id="collapseEst9" class="collapse c_vot"
+												aria-labelledby="headingEst9"
+												data-parent="#accordionEst9">
+												
+												
+													<div class="row estadistica">
+														<div class="col-md-5 col-sm-12 col-12 mb-2 est_num">
+															<div class="result_vot">
+															
+																
+																
+																
+																	<p>Si: 171</p>
+																	<p>No: 177</p>
+																	<p>Abstenciones: 0</p>
+																
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion008/VOT_20250910213533.pdf" target="_blank" class="btn btn-primary btn-vot">
+																		Detalle
+																	</a>
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion008/VOT_20250910213540.xml" target="_blank" download class="btn btn-primary btn-vot">
+																		XML
+																	</a>
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion008/VOT_20250910213542.json" target="_blank" download class="btn btn-primary btn-vot">
+																		JSON
+																	</a>
+																
+																
+																
+															</div>
+														</div>
+														<div class="col-md-7 col-sm-12 col-12 text-right est_graf">
+															
+																<img class="img_graf_vot" src="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion008/VOT_20250910213531.png"	alt="grafica" />
+															
+														</div>
+													</div>			
+												
+												
+												
+											</div>
+										</div>
+										
+									
+								</div>
+							</div>
+							
+						
+						
+							
+						
+							
+							<div id="accordionVot4" class="accord">
+								<div id="headingPleno4"
+									data-toggle="collapse"
+									data-target="#collapseVot4"
+									aria-expanded="true"
+									aria-controls="collapseVot4">
+									<h4>
+										VIII.<i class="fas fa-arrow-circle-down"></i>
+										Debates de totalidad de iniciativas legislativas.
+									</h4>
+								</div>
+								<div id="collapseVot4"
+									class="collapse c_vot"
+									aria-labelledby="headingVot4"
+									data-parent="#accordionVot4">
+									
+									
+									
+
+										
+										<div id="accordionEst10" class="accord">
+											<div id="headingEst10" data-toggle="collapse"
+											data-target="#collapseEst10" aria-expanded="true"
+											aria-controls="collapseEst10">
+												<h5 class="con_est">
+													<i class="fas fa-arrow-circle-down"></i> Votación de la enmienda a la totalidad de devolución al Proyecto de Ley Orgánica para la protección de las personas menores de edad en los entornos digitales, presentada por el Grupo Parlamentario VOX.
+												</h5>
+											</div>
+
+											
+												 
+												<a href="/busqueda-de-iniciativas?p_p_id=iniciativas&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_iniciativas_mode=mostrarDetalle
+													&_iniciativas_legislatura=XV
+													&_iniciativas_id=121/000052" class="n_exp" target="_blank">
+													(Núm. expte. 121/000052)
+												</a>
+											
+											
+											
+
+											<div id="collapseEst10" class="collapse c_vot"
+												aria-labelledby="headingEst10"
+												data-parent="#accordionEst10">
+												
+												
+													<div class="row estadistica">
+														<div class="col-md-5 col-sm-12 col-12 mb-2 est_num">
+															<div class="result_vot">
+															
+																
+																
+																
+																	<p>Si: 33</p>
+																	<p>No: 178</p>
+																	<p>Abstenciones: 137</p>
+																
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion009/VOT_20250910213533.pdf" target="_blank" class="btn btn-primary btn-vot">
+																		Detalle
+																	</a>
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion009/VOT_20250910213542.xml" target="_blank" download class="btn btn-primary btn-vot">
+																		XML
+																	</a>
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion009/VOT_20250910213543.json" target="_blank" download class="btn btn-primary btn-vot">
+																		JSON
+																	</a>
+																
+																
+																
+															</div>
+														</div>
+														<div class="col-md-7 col-sm-12 col-12 text-right est_graf">
+															
+																<img class="img_graf_vot" src="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion009/VOT_20250910213531.png"	alt="grafica" />
+															
+														</div>
+													</div>			
+												
+												
+												
+											</div>
+										</div>
+										
+									
+
+										
+										<div id="accordionEst11" class="accord">
+											<div id="headingEst11" data-toggle="collapse"
+											data-target="#collapseEst11" aria-expanded="true"
+											aria-controls="collapseEst11">
+												<h5 class="con_est">
+													<i class="fas fa-arrow-circle-down"></i> Votación conjunta de las enmiendas a la totalidad de devolución al Proyecto de Ley para la reducción de la duración máxima de la jornada ordinaria de trabajo y la garantía del registro de jornada y el derecho a la desconexión, presentadas por los Grupos Parlamentarios Junts per Catalunya, VOX y Popular en el Congreso.
+												</h5>
+											</div>
+
+											
+												 
+												<a href="/busqueda-de-iniciativas?p_p_id=iniciativas&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_iniciativas_mode=mostrarDetalle
+													&_iniciativas_legislatura=XV
+													&_iniciativas_id=121/000058" class="n_exp" target="_blank">
+													(Núm. expte. 121/000058)
+												</a>
+											
+											
+											
+
+											<div id="collapseEst11" class="collapse c_vot"
+												aria-labelledby="headingEst11"
+												data-parent="#accordionEst11">
+												
+												
+													<div class="row estadistica">
+														<div class="col-md-5 col-sm-12 col-12 mb-2 est_num">
+															<div class="result_vot">
+															
+																
+																
+																
+																	<p>Si: 178</p>
+																	<p>No: 170</p>
+																	<p>Abstenciones: 0</p>
+																
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion010/VOT_20250910213533.pdf" target="_blank" class="btn btn-primary btn-vot">
+																		Detalle
+																	</a>
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion010/VOT_20250910213543.xml" target="_blank" download class="btn btn-primary btn-vot">
+																		XML
+																	</a>
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion010/VOT_20250910213544.json" target="_blank" download class="btn btn-primary btn-vot">
+																		JSON
+																	</a>
+																
+																
+																
+															</div>
+														</div>
+														<div class="col-md-7 col-sm-12 col-12 text-right est_graf">
+															
+																<img class="img_graf_vot" src="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion010/VOT_20250910213531.png"	alt="grafica" />
+															
+														</div>
+													</div>			
+												
+												
+												
+											</div>
+										</div>
+										
+									
+								</div>
+							</div>
+							
+						
+						
+							
+						
+							
+							<div id="accordionVot5" class="accord">
+								<div id="headingPleno5"
+									data-toggle="collapse"
+									data-target="#collapseVot5"
+									aria-expanded="true"
+									aria-controls="collapseVot5">
+									<h4>
+										IX.<i class="fas fa-arrow-circle-down"></i>
+										Declaración sobre la Cuenta General del Estado.
+									</h4>
+								</div>
+								<div id="collapseVot5"
+									class="collapse c_vot"
+									aria-labelledby="headingVot5"
+									data-parent="#accordionVot5">
+									
+									
+									
+
+										
+										<div id="accordionEst12" class="accord">
+											<div id="headingEst12" data-toggle="collapse"
+											data-target="#collapseEst12" aria-expanded="true"
+											aria-controls="collapseEst12">
+												<h5 class="con_est">
+													<i class="fas fa-arrow-circle-down"></i> Dictamen de la Comisión Mixta para las Relaciones con el Tribunal de Cuentas en relación con la Declaración sobre la Cuenta General del Estado del ejercicio 2023, así como la Resolución adoptada por la Comisión.
+												</h5>
+											</div>
+
+											
+												 
+												<a href="/busqueda-de-iniciativas?p_p_id=iniciativas&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_iniciativas_mode=mostrarDetalle
+													&_iniciativas_legislatura=XV
+													&_iniciativas_id=250/000006" class="n_exp" target="_blank">
+													(Núm. expte. 250/000006)
+												</a>
+											
+											
+											
+
+											<div id="collapseEst12" class="collapse c_vot"
+												aria-labelledby="headingEst12"
+												data-parent="#accordionEst12">
+												
+												
+													<div class="row estadistica">
+														<div class="col-md-5 col-sm-12 col-12 mb-2 est_num">
+															<div class="result_vot">
+															
+																
+																
+																
+																	<p>Si: 157</p>
+																	<p>No: 40</p>
+																	<p>Abstenciones: 151</p>
+																
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion011/VOT_20250910213534.pdf" target="_blank" class="btn btn-primary btn-vot">
+																		Detalle
+																	</a>
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion011/VOT_20250910213544.xml" target="_blank" download class="btn btn-primary btn-vot">
+																		XML
+																	</a>
+																
+																
+																	<a href="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion011/VOT_20250910213545.json" target="_blank" download class="btn btn-primary btn-vot">
+																		JSON
+																	</a>
+																
+																
+																
+															</div>
+														</div>
+														<div class="col-md-7 col-sm-12 col-12 text-right est_graf">
+															
+																<img class="img_graf_vot" src="/webpublica/opendata/votaciones/Leg15/Sesion130/20250910/Votacion011/VOT_20250910213531.png"	alt="grafica" />
+															
+														</div>
+													</div>			
+												
+												
+												
+											</div>
+										</div>
+										
+									
+								</div>
+							</div>
+							
+						
+					
+				
+			</div>
+		</div>
+		<div class="col-lg-3 col-md-4 col-sm-5 col-12 d-none d-sm-block agenda-col-2">
+			<div align="center" id="calendarContainer"></div>
+
+			<div aria-live="polite"
+				style="position: absolute; clip: rect(1px, 1px, 1px, 1px); clip-path: inset(50%); padding: 0px; border: 0px; height: 1px; width: 1px; overflow: hidden; white-space: nowrap;"></div>
+
+			<div class="leyenda_votaciones age">
+				<h3>Leyenda</h3>
+				<div class="cv">Día con votaciones</div>
+				<div class="sv">Día no hábil</div>
+				<div class="da">Día seleccionado</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+
+<script type="text/javascript">
+
+var diasVotaciones = [20230919, 20230921, 20230927, 20230929, 20231116, 20231128, 20231212, 20231219, 20240110, 20240116, 20240118, 20240130, 20240206, 20240220, 20240222, 20240227, 20240229, 20240312, 20240314, 20240319, 20240321, 20240409, 20240423, 20240521, 20240523, 20240528, 20240530, 20240611, 20240613, 20240618, 20240620, 20240625, 20240627, 20240704, 20240711, 20240723, 20240910, 20240911, 20240917, 20240918, 20240924, 20240926, 20241008, 20241010, 20241015, 20241016, 20241022, 20241023, 20241029, 20241030, 20241112, 20241114, 20241119, 20241121, 20241126, 20241128, 20241210, 20241212, 20241217, 20241219, 20250122, 20250211, 20250212, 20250218, 20250219, 20250225, 20250226, 20250311, 20250313, 20250318, 20250320, 20250325, 20250326, 20250408, 20250410, 20250506, 20250508, 20250513, 20250514, 20250520, 20250527, 20250528, 20250610, 20250612, 20250617, 20250619, 20250624, 20250626, 20250708, 20250722, 20250909, 20250910, 20250916, 20250917, 20250923, 20250924, 20251007, 20251008, 20251014, 20251016, 20251021, 20251022, 20251028, 20251111, 20251113, 20251118, 20251119, 20251127, 20251209, 20251211, 20260127, 20260210, 20260212, 20260217, 20260218, 20260224, 20260226, 20260317, 20260318, 20260324, 20260326, 20260414, 20260415, 20260421, 20260422, 20260428, 20260430, 20260519, 20260520, 20260526, 20260528, 20260611, 20260616, 20260618, 20260623, 20260625, 20260714, 20260723, 20260909, 20260910, 20260915, 20260916, 20260922, 20260923, 20260929, 20260930, 20261002]
+var diasNoHabiles =  [20250907, 20250914, 20250921, 20250928]
+
+var mngrCalendar;
+
+var nombresMeses = [
+	'Enero',
+	'Febrero',
+	'Marzo',
+	'Abril',
+	'Mayo',
+	'Junio',
+	'Julio',
+	'Agosto',
+	'Septiembre',
+	'Octubre',
+	'Noviembre',
+	'Diciembre'
+];
+
+
+function loadCalendarManager(){
+	mngrCalendar = new CalendarManager("calendarVotaciones", "calendarContainer");
+	
+	mngrCalendar.addClassToDates("pleno", diasVotaciones );
+	mngrCalendar.addClassToDates("noHabil", diasNoHabiles );
+	
+	mngrCalendar.overrideTargetDayClass("actividad");
+	
+	mngrCalendar.setFunctionChageDay( agendaCambiaDia );
+	mngrCalendar.setFunctionChageMonthYear( agendaCambiaMesAnio );
+	
+	mngrCalendar.setMonthNames(nombresMeses);
+}
+
+function agendaCambiaDia( targetDate ) {
+	var strFecha = formatDateCalendar(targetDate);
+	var intFecha = parseInt(strFecha, 10);
+	
+	var currentDate = getDateContext();
+	var strCurrent = formatDateCalendar(currentDate); 
+	
+	var hasVotaciones = diasVotaciones.indexOf(strFecha) != -1 || diasVotaciones.indexOf(intFecha) != -1;
+
+	if( hasVotaciones && strCurrent != strFecha ){
+		onChangeDate(targetDate);
+	}
+}
+
+function agendaCambiaMesAnio( targetDate ) {
+	onChangeMonthYear( targetDate );
+}
+
+$( document ).ready(function() {
+	loadCalendarManager();
+	
+	var currentDate = getDateContext();
+	
+	
+		var minCalendarDate = new Date(1692223200000);
+		mngrCalendar.setMinDate(minCalendarDate);
+	
+	
+	if(typeof diasVotaciones !== "undefined" && diasVotaciones.length > 0){
+		diasVotaciones.sort();
+		var maxDateStr = diasVotaciones[diasVotaciones.length - 1];
+		maxDateStr = maxDateStr + "";
+
+		var dYear = parseInt(maxDateStr.substr(0,4), 10);
+		var dMonth = parseInt(maxDateStr.substr(4, 2), 10) - 1;
+		var dDay = parseInt(maxDateStr.substr(6, 2), 10);
+	
+		var maxDate = new Date(dYear, dMonth, dDay, 1, 0, 0, 0);
+		mngrCalendar.setMaxDate(maxDate);
+	}
+
+	mngrCalendar.componerCalendario( currentDate );
+});
+
+
+function getBaseUrl(){
+	var idTargetLegislatura = $("#_votaciones_legislatura").val();
+	var idTargetLegislaturaRoman = romanize(idTargetLegislatura);	
+	
+	var votacionesUrl = 'https://www.congreso.es:443/es/opendata/votaciones?p_p_id=votaciones&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view';	
+	votacionesUrl += '&targetLegislatura=' + idTargetLegislaturaRoman;
+	return votacionesUrl;
+}
+
+
+function onChangeLegislatura(){
+	var votacionesUrl = getBaseUrl();
+	var idCurrentLegislatura = 15
+	var idCurrentLegislaturaRoman = romanize(idCurrentLegislatura);
+	votacionesUrl += '&currentLegislatura=' + idCurrentLegislaturaRoman;
+	window.location.href = votacionesUrl;
+}
+
+function onChangeDate( targetDate ){
+	var votacionesUrl = getBaseUrl();
+	votacionesUrl += "&targetDate=" + formatDate(targetDate);
+	window.location.href = votacionesUrl;
+}
+
+function onChangeMonthYear( targetDate ){
+	var votacionesUrl = getBaseUrl();
+	var currentDate = getDateContext();
+	votacionesUrl += "&currentDate=" + formatDate(currentDate);
+	votacionesUrl += "&targetMonthYear=" + formatDate(targetDate);
+	window.location.href = votacionesUrl;
+}
+
+function romanize(num) {
+    if (isNaN(num)){
+    	 return NaN;
+    }
+    if ( num == 0 ){
+   	 	return 0;
+   	}
+    var digits = String(+num).split("");
+    var key = ["","C","CC","CCC","CD","D","DC","DCC","DCCC","CM","","X","XX","XXX","XL","L","LX","LXX","LXXX","XC","","I","II","III","IV","V","VI","VII","VIII","IX"];
+    var roman = "";
+    var i = 3;
+    while (i--){
+    	roman = (key[+digits.pop() + (i * 10)] || "") + roman;
+    }
+    return Array(+digits.join("") + 1).join("M") + roman;
+}
+
+
+function formatDate(date) {
+	  var day = ("0" + date.getDate()).slice(-2);
+	  var month = ("0"+(date.getMonth()+1)).slice(-2);
+	  var year = date.getFullYear();
+	  return day + '/' + month + '/' + year;
+}
+
+function formatDateCalendar(date){
+	var day = ("0" + date.getDate()).slice(-2);
+	var month = ("0"+(date.getMonth()+1)).slice(-2);
+	var year = date.getFullYear();
+	return year + month + day;
+}
+
+function getDateContext(){
+	var dateContext = "2025-09-10"
+	if(dateContext.length > 0){
+		dateContext = new Date(dateContext);
+	} else {
+		dateContext = new Date();
+	}
+	return dateContext;
+}
+
+</script>
+
+	
+	
+					
+				
+			
+		
+	
+	
+
+
+	</div>
+
+			</div>
+		
+	</div>
+</section>
+
+		
+	
+
+		
+		
+
+
+
+
+
+
+
+	</div>
+
+
+
+
+
+
+</div>
+		</div>
+	</div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<form action="#" aria-hidden="true" class="hide" id="hrefFm" method="post" name="hrefFm"><span></span><button hidden type="submit">Oculto</button></form>			</section>
+		</div>
+	</div>
+	<!--stopindex-->
+	<div class="container-fluid contain-footer">
+		<footer id="footer" role="contentinfo">
+<div class="row">
+	<div class="col-12 links_pie">
+		<div class="pie-centrado">
+            <a href="https://congresoexplicado.es" title="Tu Parlamento" target="_blank" rel="noopener noreferrer" id="linkCongExp">
+                <img src="https://www.congreso.es/o/congreso-theme/images/tuparlamento-logo.jpg" alt="Logo Tu Parlamento" height="30" />
+            </a>
+            <a href="https://www.linkedin.com/company/congreso-de-los-diputados/about/?viewAsMember=true" title="Linkedin del Congreso" target="_blank" rel="noopener noreferrer" id="linkLinked">
+                <img src="https://www.congreso.es/o/congreso-theme/images/linkedin-logo.png" alt="Logo instagram"/>
+            </a>
+            <a href="https://t.me/CongresodelosDiputados" title="Canal de Telegram del Congreso" target="_blank" rel="noopener noreferrer" id="linkTeleg">
+                <img src="https://www.congreso.es/o/congreso-theme/images/telegram-logo.png" alt="Logo Telegram" />
+            </a>
+            <a href="https://www.instagram.com/congreso_diputados" title="Instagram del Congreso" target="_blank" rel="noopener noreferrer" id="linkInsta">
+                <img src="https://www.congreso.es/o/congreso-theme/images/instagram-logo.png" alt="Logo instagram"/>
+            </a>
+            <a href="https://www.facebook.com/CongresodelosDiputados/" title="Facebook del Congreso" target="_blank" rel="noopener noreferrer" id="linkFace">
+                <img src="https://www.congreso.es/o/congreso-theme/images/facebook_logo.png" alt="Logo facebook"/>
+            </a>
+            <a href="https://twitter.com/Congreso_Es" title="Twitter del Congreso" target="_blank" rel="noopener noreferrer" id="linkTwitter">
+                <img src="https://www.congreso.es/o/congreso-theme/images/twitterx-logo.png" alt="Logo Twitter" />
+            </a>
+            <a href="https://www.youtube.com/channel/UCT3tvU3bVxOa3ZiVD-B7h9g" title="Canal de Youtube del Congreso" target="_blank" rel="noopener noreferrer" id="linkYoutube">
+                <img src="https://www.congreso.es/o/congreso-theme/images/youtube-logo_2.png" alt="Logo Youtube" />
+            </a>
+            <a href="https://blog.congreso.es" title="Blog Fuera de Agenda" target="_blank" rel="noopener noreferrer" id="linkBlog">
+                <img src="https://www.congreso.es/o/congreso-theme/images/blog-logo.png" alt="Logo Blog"/>
+            </a>
+
+			<div class="enlaces-footer">
+	            <a href="/cem/plano-situacion">Contacto</a> | 
+	            <a href="/sugerencias">Sugerencias</a> |
+	            <a href="/accesibilidad">Accesibilidad</a> |
+	            <a href="/mapa-web">Mapa Web</a> 
+	        </div>
+	    </div>
+	</div>
+</div>
+<div class="row">
+    <div class="col-12">
+        <div class="enlaces-footer text-center">
+            <a href="/cem/faqs">Preguntas Frecuentes</a> | 
+            <a href="/cem/aviso-legal">Aviso legal </a> |
+            <a href="/cem/proteccion-de-datos">Protección de datos</a> |
+            <a href="/cookies">Política de Cookies</a> 
+        </div>
+    </div>
+</div>
+<div class="row">
+	<div class="col-12 text-center">
+		<b>Congreso de los Diputados</b> - Plaza de las Cortes, núm. 1 - 28014 - MADRID
+	</div>
+</div>
+		</footer>
+	</div>
+	<!--startindex-->
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	
+
+
+
+
+
+	
+
+
+
+	
+
+
+
+
+
+
+
+
+
+	
+
+	
+
+
+
+
+
+	
+
+
+
+	
+
+
+
+
+
+
+
+
+
+
+
+<script type="text/javascript">
+// <![CDATA[
+
+	
+		
+
+			
+
+			
+		
+	
+
+	Liferay.BrowserSelectors.run();
+
+// ]]>
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script type="text/javascript">
+	// <![CDATA[
+
+		
+
+		Liferay.currentURL = '\x2fes\x2fopendata\x2fvotaciones\x3fp_p_id\x3dvotaciones\x26p_p_lifecycle\x3d0\x26p_p_state\x3dnormal\x26p_p_mode\x3dview\x26targetLegislatura\x3dXV\x26targetDate\x3d10\x252F09\x252F2025';
+		Liferay.currentURLEncoded = '\x252Fes\x252Fopendata\x252Fvotaciones\x253Fp_p_id\x253Dvotaciones\x2526p_p_lifecycle\x253D0\x2526p_p_state\x253Dnormal\x2526p_p_mode\x253Dview\x2526targetLegislatura\x253DXV\x2526targetDate\x253D10\x25252F09\x25252F2025';
+
+	// ]]>
+</script>
+
+
+
+	
+
+	
+
+	<script type="text/javascript">
+		// <![CDATA[
+			
+
+			
+		// ]]>
+	</script>
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	
+
+		
+
+		
+	
+
+
+<script type="text/javascript">
+// <![CDATA[
+(function() {var $ = AUI.$;var _ = AUI._;
+	var onDestroyPortlet = function() {
+		Liferay.detach('messagePosted', onMessagePosted);
+		Liferay.detach('destroyPortlet', onDestroyPortlet);
+	}
+
+	Liferay.on('destroyPortlet', onDestroyPortlet);
+
+	var onMessagePosted = function(event) {
+		if (window.Analytics) {
+			Analytics.send(
+				'posted',
+				'Comment',
+				{
+					className: event.className,
+					classPK: event.classPK,
+					commentId: event.commentId,
+					text: event.text
+				}
+			);
+		}
+	}
+
+	Liferay.on('messagePosted', onMessagePosted);
+})();(function() {var $ = AUI.$;var _ = AUI._;
+	var pathnameRegexp = /\/documents\/(\d+)\/(\d+)\/(.+?)\/([^&]+)/;
+
+	function handleDownloadClick(event) {
+		if (event.target.nodeName.toLowerCase() === 'a') {
+			if (window.Analytics) {
+				var anchor = event.target;
+				var match = pathnameRegexp.exec(anchor.pathname);
+
+				if (match) {
+					var getParameterValue = function(parameterName) {
+						var result = null;
+						var tmp = [];
+
+						anchor
+							.search
+							.substr(1)
+							.split("&")
+							.forEach(
+								function(item) {
+									tmp = item.split("=");
+									if (tmp[0] === parameterName) result = decodeURIComponent(tmp[1]);
+								}
+							);
+						return result;
+					}
+
+					var groupId = match[1];
+					var fileEntryUUID = match[4];
+
+					event.preventDefault();
+
+					fetch(
+						'https://www.congreso.es/o/document_library/analytics/resolve_file_entry?groupId=' + encodeURIComponent(groupId) + '&uuid=' + encodeURIComponent(fileEntryUUID),
+						{
+							credentials: 'include',
+							method: 'GET'
+						}
+					).then(function(response) {
+						return response.json();
+					}).then(function(response) {
+						location.replace(event.target.href);
+
+						Analytics.send(
+							'documentDownloaded',
+							'Document',
+							{
+								groupId: groupId,
+								fileEntryId: response.fileEntryId,
+								preview: !!window._com_liferay_document_library_analytics_isViewFileEntry,
+								title: decodeURIComponent(match[3].replace(/\+/ig, ' ')),
+								version: getParameterValue('version')
+							}
+						);
+					}).catch(function() {
+						return;
+					});
+				}
+			}
+		}
+	}
+
+	document.body.addEventListener('click', handleDownloadClick);
+
+	var onDestroyPortlet = function() {
+		document.body.removeEventListener('click', handleDownloadClick);
+		Liferay.detach('destroyPortlet', onDestroyPortlet);
+	}
+
+	Liferay.on('destroyPortlet', onDestroyPortlet);
+})();(function() {var $ = AUI.$;var _ = AUI._;
+	var onVote = function(event) {
+		if (window.Analytics) {
+			Analytics.send(
+				'VOTE',
+				'Ratings',
+				{
+					className: event.className,
+					classPK: event.classPK,
+					ratingType: event.ratingType,
+					score: event.score
+				}
+			);
+		}
+	}
+
+	var onDestroyPortlet = function() {
+		Liferay.detach('ratings:vote', onVote);
+		Liferay.detach('destroyPortlet', onDestroyPortlet);
+	}
+
+	Liferay.on('ratings:vote', onVote);
+	Liferay.on('destroyPortlet', onDestroyPortlet);
+})();(function() {var $ = AUI.$;var _ = AUI._;
+	var onShare = function(data) {
+		if (window.Analytics) {
+			Analytics.send(
+				'shared',
+				'SocialBookmarks',
+				{
+					className: data.className,
+					classPK: data.classPK,
+					type: data.type,
+					url: data.url
+				}
+			);
+		}
+	}
+
+	var onDestroyPortlet = function() {
+		Liferay.detach('socialBookmarks:share', onShare);
+		Liferay.detach('destroyPortlet', onDestroyPortlet);
+	}
+
+	Liferay.on('socialBookmarks:share', onShare);
+	Liferay.on('destroyPortlet', onDestroyPortlet);
+})();
+	if (Liferay.Data.ICONS_INLINE_SVG) {
+		svg4everybody(
+			{
+				attributeName: 'data-href',
+				polyfill: true,
+				validate: function (src, svg, use) {
+					return !src || !src.startsWith('#');
+				}
+			}
+		);
+	}
+
+	
+		Liferay.Portlet.register('com_liferay_site_navigation_menu_web_portlet_SiteNavigationMenuPortlet_INSTANCE_6iP5z1fw3S16');
+	
+
+	Liferay.Portlet.onLoad(
+		{
+			canEditTitle: false,
+			columnPos: 0,
+			isStatic: 'end',
+			namespacedId: 'p_p_id_com_liferay_site_navigation_menu_web_portlet_SiteNavigationMenuPortlet_INSTANCE_6iP5z1fw3S16_',
+			portletId: 'com_liferay_site_navigation_menu_web_portlet_SiteNavigationMenuPortlet_INSTANCE_6iP5z1fw3S16',
+			refreshURL: '\x2fes\x2fc\x2fportal\x2frender_portlet\x3fp_l_id\x3d696467\x26p_p_id\x3dcom_liferay_site_navigation_menu_web_portlet_SiteNavigationMenuPortlet_INSTANCE_6iP5z1fw3S16\x26p_p_lifecycle\x3d0\x26p_t_lifecycle\x3d0\x26p_p_state\x3dnormal\x26p_p_mode\x3dview\x26p_p_col_id\x3dcolumn-1\x26p_p_col_pos\x3d0\x26p_p_col_count\x3d1\x26p_p_isolated\x3d1\x26currentURL\x3d\x252Fes\x252Fopendata\x252Fvotaciones\x253Fp_p_id\x253Dvotaciones\x2526p_p_lifecycle\x253D0\x2526p_p_state\x253Dnormal\x2526p_p_mode\x253Dview\x2526targetLegislatura\x253DXV\x2526targetDate\x253D10\x25252F09\x25252F2025',
+			refreshURLData: {}
+		}
+	);
+
+	
+		Liferay.Portlet.register('com_liferay_site_navigation_language_web_portlet_SiteNavigationLanguagePortlet');
+	
+
+	Liferay.Portlet.onLoad(
+		{
+			canEditTitle: false,
+			columnPos: 0,
+			isStatic: 'end',
+			namespacedId: 'p_p_id_com_liferay_site_navigation_language_web_portlet_SiteNavigationLanguagePortlet_',
+			portletId: 'com_liferay_site_navigation_language_web_portlet_SiteNavigationLanguagePortlet',
+			refreshURL: '\x2fes\x2fc\x2fportal\x2frender_portlet\x3fp_l_id\x3d696467\x26p_p_id\x3dcom_liferay_site_navigation_language_web_portlet_SiteNavigationLanguagePortlet\x26p_p_lifecycle\x3d0\x26p_t_lifecycle\x3d0\x26p_p_state\x3dnormal\x26p_p_mode\x3dview\x26p_p_col_id\x3dnull\x26p_p_col_pos\x3dnull\x26p_p_col_count\x3dnull\x26p_p_static\x3d1\x26p_p_isolated\x3d1\x26currentURL\x3d\x252Fes\x252Fopendata\x252Fvotaciones\x253Fp_p_id\x253Dvotaciones\x2526p_p_lifecycle\x253D0\x2526p_p_state\x253Dnormal\x2526p_p_mode\x253Dview\x2526targetLegislatura\x253DXV\x2526targetDate\x253D10\x25252F09\x25252F2025\x26settingsScope\x3dportletInstance',
+			refreshURLData: {"targetDate":["10\/09\/2025"],"targetLegislatura":["XV"]}
+		}
+	);
+
+	
+		Liferay.Portlet.register('cajaBuscador');
+	
+
+	Liferay.Portlet.onLoad(
+		{
+			canEditTitle: false,
+			columnPos: 0,
+			isStatic: 'end',
+			namespacedId: 'p_p_id_cajaBuscador_',
+			portletId: 'cajaBuscador',
+			refreshURL: '\x2fes\x2fc\x2fportal\x2frender_portlet\x3fp_l_id\x3d696467\x26p_p_id\x3dcajaBuscador\x26p_p_lifecycle\x3d0\x26p_t_lifecycle\x3d0\x26p_p_state\x3dnormal\x26p_p_mode\x3dview\x26p_p_col_id\x3dnull\x26p_p_col_pos\x3dnull\x26p_p_col_count\x3dnull\x26p_p_static\x3d1\x26p_p_isolated\x3d1\x26currentURL\x3d\x252Fes\x252Fopendata\x252Fvotaciones\x253Fp_p_id\x253Dvotaciones\x2526p_p_lifecycle\x253D0\x2526p_p_state\x253Dnormal\x2526p_p_mode\x253Dview\x2526targetLegislatura\x253DXV\x2526targetDate\x253D10\x25252F09\x25252F2025\x26settingsScope\x3dportletInstance',
+			refreshURLData: {"targetDate":["10\/09\/2025"],"targetLegislatura":["XV"]}
+		}
+	);
+
+	
+		Liferay.Portlet.register('com_liferay_site_navigation_breadcrumb_web_portlet_SiteNavigationBreadcrumbPortlet_INSTANCE_rTyTheLcsxaV');
+	
+
+	Liferay.Portlet.onLoad(
+		{
+			canEditTitle: false,
+			columnPos: 0,
+			isStatic: 'end',
+			namespacedId: 'p_p_id_com_liferay_site_navigation_breadcrumb_web_portlet_SiteNavigationBreadcrumbPortlet_INSTANCE_rTyTheLcsxaV_',
+			portletId: 'com_liferay_site_navigation_breadcrumb_web_portlet_SiteNavigationBreadcrumbPortlet_INSTANCE_rTyTheLcsxaV',
+			refreshURL: '\x2fes\x2fc\x2fportal\x2frender_portlet\x3fp_l_id\x3d696467\x26p_p_id\x3dcom_liferay_site_navigation_breadcrumb_web_portlet_SiteNavigationBreadcrumbPortlet_INSTANCE_rTyTheLcsxaV\x26p_p_lifecycle\x3d0\x26p_t_lifecycle\x3d0\x26p_p_state\x3dnormal\x26p_p_mode\x3dview\x26p_p_col_id\x3dcolumn-0\x26p_p_col_pos\x3d0\x26p_p_col_count\x3d1\x26p_p_isolated\x3d1\x26currentURL\x3d\x252Fes\x252Fopendata\x252Fvotaciones\x253Fp_p_id\x253Dvotaciones\x2526p_p_lifecycle\x253D0\x2526p_p_state\x253Dnormal\x2526p_p_mode\x253Dview\x2526targetLegislatura\x253DXV\x2526targetDate\x253D10\x25252F09\x25252F2025',
+			refreshURLData: {}
+		}
+	);
+(function() {var $ = AUI.$;var _ = AUI._;
+	var select = $('#_votaciones_legislatura');
+
+	
+
+	
+})();
+	
+		Liferay.Portlet.register('votaciones');
+	
+
+	Liferay.Portlet.onLoad(
+		{
+			canEditTitle: false,
+			columnPos: 0,
+			isStatic: 'end',
+			namespacedId: 'p_p_id_votaciones_',
+			portletId: 'votaciones',
+			refreshURL: '\x2fes\x2fc\x2fportal\x2frender_portlet\x3fp_l_id\x3d696467\x26p_p_id\x3dvotaciones\x26p_p_lifecycle\x3d0\x26p_t_lifecycle\x3d0\x26p_p_state\x3dnormal\x26p_p_mode\x3dview\x26p_p_col_id\x3dcolumn-2\x26p_p_col_pos\x3d0\x26p_p_col_count\x3d1\x26p_p_isolated\x3d1\x26currentURL\x3d\x252Fes\x252Fopendata\x252Fvotaciones\x253Fp_p_id\x253Dvotaciones\x2526p_p_lifecycle\x253D0\x2526p_p_state\x253Dnormal\x2526p_p_mode\x253Dview\x2526targetLegislatura\x253DXV\x2526targetDate\x253D10\x25252F09\x25252F2025',
+			refreshURLData: {"targetDate":["10\/09\/2025"],"targetLegislatura":["XV"]}
+		}
+	);
+Liferay.Loader.require('clay-tooltip/src/ClayTooltip', function(clayTooltipSrcClayTooltip) {
+(function(){
+var ClayTooltip = clayTooltipSrcClayTooltip;
+(function() {var $ = AUI.$;var _ = AUI._;
+	if (!Liferay.Data.LFR_PORTAL_CLAY_TOOLTIP) {
+		Liferay.Data.LFR_PORTAL_CLAY_TOOLTIP = ClayTooltip.default.init(
+			{
+				selectors: [
+					'.management-bar [data-title]:not(.lfr-portal-tooltip)',
+					'.management-bar [title]:not(.lfr-portal-tooltip)'
+				]
+			}
+		);
+	}
+})();})();
+},
+function(error) {
+console.error(error);
+});AUI().use('aui-tooltip', 'liferay-menu', 'liferay-notice', 'aui-base', 'liferay-navigation-interaction', 'liferay-session', 'liferay-poller', function(A) {(function() {var $ = AUI.$;var _ = AUI._;
+	if (A.UA.mobile) {
+		Liferay.Util.addInputCancel();
+	}
+})();(function() {var $ = AUI.$;var _ = AUI._;
+	if (!Liferay.Data.LFR_PORTAL_TOOLTIP) {
+		var triggerShowEvent = ['mouseenter', 'MSPointerDown', 'touchstart'];
+
+		if (A.UA.ios) {
+			triggerShowEvent = ['touchstart'];
+		}
+
+		Liferay.Data.LFR_PORTAL_TOOLTIP = new A.TooltipDelegate(
+			{
+				constrain: true,
+				opacity: 1,
+				trigger: '.lfr-portal-tooltip',
+				triggerHideEvent: ['click', 'mouseleave', 'MSPointerUp', 'touchend'],
+				triggerShowEvent: triggerShowEvent,
+				visible: false,
+				zIndex: Liferay.zIndex.TOOLTIP
+			}
+		);
+
+		Liferay.on(
+			'beforeNavigate',
+			function(event) {
+				Liferay.Data.LFR_PORTAL_TOOLTIP.getTooltip().hide();
+			}
+		);
+	}
+})();(function() {var $ = AUI.$;var _ = AUI._;
+	new Liferay.Menu();
+
+	var liferayNotices = Liferay.Data.notices;
+
+	for (var i = 1; i < liferayNotices.length; i++) {
+		new Liferay.Notice(liferayNotices[i]);
+	}
+
+	
+})();(function() {var $ = AUI.$;var _ = AUI._;
+			Liferay.Session = new Liferay.SessionBase(
+				{
+					autoExtend: true,
+					redirectOnExpire: true,
+					redirectUrl: 'https\x3a\x2f\x2fwww\x2econgreso\x2ees\x2fweb\x2fguest',
+					sessionLength: 7200,
+					sessionTimeoutOffset: 70,
+					warningLength: 0
+				}
+			);
+
+			
+		})();(function() {var $ = AUI.$;var _ = AUI._;		var navigation = A.one('#navbar_com_liferay_site_navigation_menu_web_portlet_SiteNavigationMenuPortlet_INSTANCE_6iP5z1fw3S16');
+
+		Liferay.Data.NAV_INTERACTION_LIST_SELECTOR = '.navbar-site';
+		Liferay.Data.NAV_LIST_SELECTOR = '.navbar-site';
+
+		if (navigation) {
+			navigation.plug(Liferay.NavigationInteraction);
+		}
+})();});
+// ]]>
+</script>
+
+
+
+
+
+
+
+
+
+<script src="https://www.congreso.es/o/congreso-theme/js/main.js?browserId=other&amp;minifierType=js&amp;languageId=es_ES&amp;t=1792054154000" type="text/javascript"></script>
+
+
+
+
+<script type="text/javascript">
+	// <![CDATA[
+		AUI().use(
+			'aui-base',
+			function(A) {
+				var frameElement = window.frameElement;
+
+				if (frameElement && frameElement.getAttribute('id') === 'simulationDeviceIframe') {
+					A.getBody().addClass('lfr-has-simulation-panel');
+				}
+			}
+		);
+	// ]]>
+</script>
+<!-- inject:js -->
+<!--2027-->
+<!-- endinject -->
+
+</body>
+
+</html>
+		
+	
+
