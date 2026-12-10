@@ -82,6 +82,32 @@ MAX_BOE_SUMARIOS_POR_CICLO = int(
 )
 MAX_SEGUIMIENTOS = int(_positive_number("MAX_SEGUIMIENTOS", "20", int))
 
+ACCESO_CONGRESO = os.getenv("ACCESO_CONGRESO", "auto").strip().lower()
+if ACCESO_CONGRESO not in {"auto", "requests", "navegador"}:
+    raise ValueError("ACCESO_CONGRESO debe ser auto, requests o navegador.")
+NAV_COMANDO = os.getenv("NAV_COMANDO", "flatpak run com.brave.Browser").strip()
+NAV_CDP_PORT = int(_positive_number("NAV_CDP_PORT", "9222", int))
+_nav_perfil = os.getenv("NAV_PERFIL", "").strip()
+NAV_PERFIL = _nav_perfil or str(
+    Path.home() / ".var/app/com.brave.Browser/config/congreso-bot-profile"
+)
+NAV_RETARDO_MIN = float(_positive_number("NAV_RETARDO_MIN", "5", float))
+NAV_RETARDO_MAX = float(_positive_number("NAV_RETARDO_MAX", "15", float))
+if NAV_RETARDO_MIN < 4:
+    raise ValueError("NAV_RETARDO_MIN nunca puede ser menor que 4.")
+if NAV_RETARDO_MAX < NAV_RETARDO_MIN:
+    raise ValueError("NAV_RETARDO_MAX debe ser mayor o igual que NAV_RETARDO_MIN.")
+NAV_LOTE_MIN = int(_positive_number("NAV_LOTE_MIN", "30", int))
+NAV_LOTE_MAX = int(_positive_number("NAV_LOTE_MAX", "50", int))
+NAV_PAUSA_LOTE_MIN = int(_positive_number("NAV_PAUSA_LOTE_MIN", "180", int))
+NAV_PAUSA_LOTE_MAX = int(_positive_number("NAV_PAUSA_LOTE_MAX", "480", int))
+NAV_MAX_DIA = int(_positive_number("NAV_MAX_DIA", "600", int))
+NAV_MAX_CICLO = int(_positive_number("NAV_MAX_CICLO", "20", int))
+NAV_VENTANA_INICIO = int(_positive_number("NAV_VENTANA_INICIO", "8", int))
+NAV_VENTANA_FIN = int(_positive_number("NAV_VENTANA_FIN", "22", int))
+NAV_IDLE_CIERRE_MIN = int(_positive_number("NAV_IDLE_CIERRE_MIN", "10", int))
+SONDEO_REQUESTS_HORAS = int(_positive_number("SONDEO_REQUESTS_HORAS", "24", int))
+
 _level = getattr(logging, LOG_LEVEL, None)
 if not isinstance(_level, int):
     raise ValueError(f"LOG_LEVEL no es válido: {LOG_LEVEL!r}. Usa DEBUG, INFO, WARNING, ERROR o CRITICAL.")

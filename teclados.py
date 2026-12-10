@@ -237,9 +237,14 @@ def lista_votaciones(
     volver: str = "vote_menu",
     volver_args: Sequence[object] = (),
     volver_label: str = "◀ Volver",
+    contexto_norma_id: int | None = None,
 ) -> InlineKeyboardMarkup:
     rows = [
-        [_button(str(index), "vote_item", vote["id"])]
+        [_button(
+            str(index),
+            "norma_vote" if contexto_norma_id else "vote_item",
+            *( (vote["id"], contexto_norma_id) if contexto_norma_id else (vote["id"],) )
+        )]
         for index, vote in enumerate(votaciones[pagina * 5:(pagina + 1) * 5], start=1)
         if vote.get("id") is not None
     ]
@@ -272,13 +277,51 @@ def lista_votaciones(
     return InlineKeyboardMarkup(rows)
 
 
-def ficha_votacion(votacion: Mapping[str, Any]) -> InlineKeyboardMarkup:
+def ficha_votacion(
+    votacion: Mapping[str, Any],
+    contexto: Mapping[str, Any] | None = None,
+) -> InlineKeyboardMarkup:
     rows: list[list[InlineKeyboardButton]] = []
     if votacion.get("id") is not None:
         rows.append([_button("📄 Título completo", "vote_full_title", votacion["id"])])
         rows.append([_button("¿Qué significa?", "vote_meaning", votacion["id"])])
     if votacion.get("detalle_estado") == "ok" and votacion.get("id") is not None:
         rows.append([_button("👥 Por grupos", "vote_groups", votacion["id"])])
+    if contexto:
+        deputy = contexto.get("diputado")
+        if deputy:
+            diputado_id = int(deputy.get("id") or 0)
+            sense = str(contexto.get("sense_code") or "t")
+            page = int(contexto.get("page") or 0)
+            rows.append([
+                _button("🙋 Ver ficha", "deputy_item", diputado_id),
+                _button(
+                    "👥 Su grupo en esta votación",
+                    "deputy_vote_groups",
+                    votacion["id"], diputado_id, sense, page,
+                ),
+            ])
+            if contexto.get("otras_votaciones"):
+                rows.append([_button(
+                    "🗳️ Otras votaciones de esta norma",
+                    "norma_other_votes",
+                    votacion["id"], int(contexto["norma_id"]), diputado_id,
+                )])
+        law_id = contexto.get("law_id")
+        if law_id:
+            rows.append([
+                _button("◀ Volver a la norma", "law_item", int(law_id)),
+                _button("🏠 Inicio", "home"),
+            ])
+        elif deputy:
+            apellido = str(deputy.get("nombre") or "diputado").split(",")[0].strip()
+            rows.append([
+                _button(
+                    f"◀ Volver a la lista de {apellido}",
+                    "deputy_filter", diputado_id, sense, page,
+                ),
+                _button("🏠 Inicio", "home"),
+            ])
     source_fields = (
         ("detalle_pdf_url", "📄 Detalle de la votación (PDF)"),
         ("pdf_url", "📄 Detalle de la votación (PDF)"),
@@ -299,7 +342,8 @@ def ficha_votacion(votacion: Mapping[str, Any]) -> InlineKeyboardMarkup:
         if button := _url_button(url, label):
             rows.append([button])
             seen_urls.add(url)
-    rows.append(_navigation("vote_menu"))
+    if not contexto:
+        rows.append(_navigation("vote_menu"))
     return InlineKeyboardMarkup(rows)
 
 
@@ -331,21 +375,140 @@ def ficha_diputado(
     diputado_id: int,
     total_votaciones: int,
     pagina: int = 0,
+    sentido: str = "t",
+    sentidos_disponibles: Sequence[str] = (),
+    visibles: int | None = None,
+    votaciones: Sequence[Mapping[str, Any]] = (),
 ) -> InlineKeyboardMarkup:
     rows: list[list[InlineKeyboardButton]] = []
-    pages = max(1, (min(total_votaciones, 10) + 4) // 5)
+    pages = max(1, (total_votaciones + 4) // 5)
+    page_votes = votaciones[pagina * 5:(pagina + 1) * 5]
+    if page_votes:
+        rows.append([
+            _button(str(pagina * 5 + index), "deputy_vote",
+                    vote["id"], diputado_id, sentido, pagina)
+            for index, vote in enumerate(page_votes, start=1)
+            if vote.get("id") is not None
+        ])
+    filter_labels = (
+        ("t", "Todas"), ("s", "Sí"), ("n", "No"),
+        ("a", "Abstención"), ("x", "No vota"),
+    )
+    filter_buttons = [
+        _button(label, "deputy_filter", diputado_id, code, 0)
+        for code, label in filter_labels
+        if code == "t" or code in sentidos_disponibles
+    ]
+    rows.append(filter_buttons)
     if pages > 1:
         page_buttons = []
         if pagina > 0:
             page_buttons.append(
-                _button("◀ Anterior", "deputy_votes", diputado_id, pagina - 1)
+                _button(
+                    "◀ Anterior",
+                    "deputy_filter" if sentido != "t" else "deputy_votes",
+                    *((diputado_id, sentido, pagina - 1) if sentido != "t"
+                      else (diputado_id, pagina - 1)),
+                )
             )
         if pagina + 1 < pages:
             page_buttons.append(
-                _button("Siguiente ▶", "deputy_votes", diputado_id, pagina + 1)
+                _button(
+                    "Siguiente ▶",
+                    "deputy_filter" if sentido != "t" else "deputy_votes",
+                    *((diputado_id, sentido, pagina + 1) if sentido != "t"
+                      else (diputado_id, pagina + 1)),
+                )
             )
         rows.append(page_buttons)
-    rows.append(_navigation())
+    rows.append([
+        _button("🔎 Buscar otro", "deputy_search"),
+        _button("🏠 Inicio", "home"),
+    ])
+    return InlineKeyboardMarkup(rows)
+
+
+def otras_votaciones_norma(
+    votaciones: Sequence[Mapping[str, Any]],
+    diputado_id: int,
+    sense_code: str,
+    page: int,
+    law_id: int,
+) -> InlineKeyboardMarkup:
+    rows: list[list[InlineKeyboardButton]] = []
+    for index, vote in enumerate(votaciones, start=1):
+        if vote.get("id") is not None:
+            rows.append([_button(
+                str(index),
+                "deputy_vote",
+                vote["id"], diputado_id, sense_code, page,
+            )])
+    rows.append([
+        _button("◀ Volver a la norma", "law_item", law_id),
+        _button("🏠 Inicio", "home"),
+    ])
+    return InlineKeyboardMarkup(rows)
+
+
+def diputados_grupo_contexto(
+    votacion_id: int,
+    group_index: int,
+    origen_diputado_id: int,
+    sense_code: str,
+    origen_page: int,
+    diputados: Sequence[Mapping[str, Any]],
+    pagina: int,
+    paginas: int,
+) -> InlineKeyboardMarkup:
+    page_items = diputados[pagina * 8:(pagina + 1) * 8]
+    rows: list[list[InlineKeyboardButton]] = []
+    for index in range(0, len(page_items), 2):
+        pair = []
+        for deputy in page_items[index:index + 2]:
+            if deputy.get("id") is not None:
+                pair.append(_button(
+                    str(deputy.get("nombre") or deputy.get("diputado_nombre") or "Diputado"),
+                    "group_deputy",
+                    deputy["id"], votacion_id, group_index, sense_code, pagina,
+                ))
+        if pair:
+            rows.append(pair)
+    page_buttons = []
+    if pagina > 0:
+        page_buttons.append(_button(
+            "◀ Anterior", "group_deputies",
+            votacion_id, group_index, origen_diputado_id, sense_code, pagina - 1,
+        ))
+    if pagina + 1 < paginas:
+        page_buttons.append(_button(
+            "Siguiente ▶", "group_deputies",
+            votacion_id, group_index, origen_diputado_id, sense_code, pagina + 1,
+        ))
+    if page_buttons:
+        rows.append(page_buttons)
+    rows.append([
+        _button("◀ Volver", "deputy_vote",
+                votacion_id, origen_diputado_id, sense_code, origen_page),
+        _button("🏠 Inicio", "home"),
+    ])
+    return InlineKeyboardMarkup(rows)
+
+
+def ficha_diputado_grupo(
+    diputado_id: int,
+    votacion_id: int,
+    group_index: int,
+    sense_code: str,
+    pagina: int,
+) -> InlineKeyboardMarkup:
+    rows = [[
+        _button(
+            "◀ Volver a la lista del grupo",
+            "group_deputies",
+            votacion_id, group_index, diputado_id, sense_code, pagina,
+        ),
+        _button("🏠 Inicio", "home"),
+    ]]
     return InlineKeyboardMarkup(rows)
 
 

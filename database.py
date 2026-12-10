@@ -91,8 +91,120 @@ def _connection(db_path: str | Path | None = None) -> Iterator[sqlite3.Connectio
         path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(str(path))) as connection:
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys=ON")
+        connection.execute("PRAGMA journal_mode=WAL")
         with connection:
             yield connection
+
+
+def _ensure_diputados_alias(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        """
+        CREATE TABLE IF NOT EXISTS diputados_alias (
+            alias_normalizado TEXT PRIMARY KEY,
+            diputado_id INTEGER NOT NULL,
+            origen TEXT NOT NULL,
+            verificado INTEGER NOT NULL DEFAULT 0 CHECK(verificado IN (0,1)),
+            creado_en TEXT NOT NULL,
+            FOREIGN KEY(diputado_id) REFERENCES diputados(id)
+        )
+        """
+    )
+
+
+def _completar_metadatos_votaciones(connection: sqlite3.Connection) -> None:
+    import hashlib
+    import json
+
+    for row in connection.execute(
+        "SELECT id,titulo,detalle_estado,detalle_fuente,detalle_hash "
+        "FROM votaciones"
+    ).fetchall():
+        modalidad = (
+            "llamamiento"
+            if "(pública por llamamiento)" in str(row["titulo"] or "").casefold()
+            else "electronica"
+        )
+        connection.execute(
+            "UPDATE votaciones SET modalidad=? WHERE id=?",
+            (modalidad, row["id"]),
+        )
+        if row["detalle_estado"] == "ok" and not row["detalle_hash"]:
+            for cache_file in (Path("data/cache/votaciones")).glob("*.json"):
+                try:
+                    payload = json.loads(cache_file.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    continue
+                info = payload.get("informacion") if isinstance(payload, dict) else None
+                if not isinstance(info, dict):
+                    continue
+                vote = connection.execute(
+                    "SELECT sesion,numero_votacion FROM votaciones WHERE id=?",
+                    (row["id"],),
+                ).fetchone()
+                if str(info.get("sesion")) == str(vote["sesion"]) and str(
+                    info.get("numeroVotacion")
+                ) == str(vote["numero_votacion"]):
+                    connection.execute(
+                        "UPDATE votaciones SET detalle_fuente='json', "
+                        "detalle_hash=?, detalle_extraido_en=? WHERE id=?",
+                        (
+                            hashlib.sha256(cache_file.read_bytes()).hexdigest(),
+                            datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                            row["id"],
+                        ),
+                    )
+                    break
+
+
+def _rellenar_votacion_norma_alta_confianza(
+    connection: sqlite3.Connection,
+) -> int:
+    inserted = 0
+    votes = connection.execute(
+        "SELECT id,referencia,expediente,titulo FROM votaciones "
+        "WHERE es_demo=0"
+    ).fetchall()
+    for vote in votes:
+        candidates = []
+        if vote["expediente"]:
+            candidates = connection.execute(
+                "SELECT id,titulo FROM leyes "
+                "WHERE es_demo=0 AND expediente=?",
+                (vote["expediente"],),
+            ).fetchall()
+        if len(candidates) != 1 and vote["referencia"]:
+            candidates = connection.execute(
+                "SELECT id,titulo FROM leyes "
+                "WHERE es_demo=0 AND referencia=?",
+                (vote["referencia"],),
+            ).fetchall()
+            if len(candidates) > 1:
+                candidates = [
+                    row for row in candidates
+                    if _titulo_tiene_referencia_como_sujeto(
+                        row["titulo"], vote["referencia"]
+                    )
+                ]
+        if len(candidates) != 1:
+            continue
+        law = candidates[0]
+        if vote["referencia"] and law["titulo"]:
+            # Reference match is accepted only for an exact, unique reference.
+            role = (
+                "convalidacion"
+                if "convalid" in str(vote["titulo"] or "").casefold()
+                else "otra"
+            )
+        else:
+            role = "otra"
+        cursor = connection.execute(
+            "INSERT OR IGNORE INTO votacion_norma(votacion_id,norma_id,rol) "
+            "VALUES(?,?,?)",
+            (vote["id"], law["id"], role),
+        )
+        inserted += cursor.rowcount
+    return inserted
 
 
 def init_db(db_path: str | Path | None = None) -> None:
@@ -117,7 +229,7 @@ def _backup_before_migration(path: Path) -> None:
                     version = int(row[0])
                 except (TypeError, ValueError):
                     version = 0
-    if version >= 6:
+    if version >= 7:
         return
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -389,8 +501,413 @@ def migrar_db(db_path: str | Path | None = None) -> None:
             _guardar_ley(connection, _DEMO_LAW)
             for vote in _DEMO_VOTES:
                 _guardar_votacion(connection, vote)
+        _migrar_v7(connection)
+        _ensure_diputados_alias(connection)
+        _completar_metadatos_votaciones(connection)
+        _rellenar_votacion_norma_alta_confianza(connection)
 
 
+def _migrar_v7(connection: sqlite3.Connection) -> None:
+    """Migrate the nominal model to schema v7 in one transaction."""
+    if _column_names(connection, "votaciones") and "sesion_id" in _column_names(connection, "votaciones"):
+        connection.execute(
+            "INSERT INTO meta(clave, valor) VALUES('schema_version','7') "
+            "ON CONFLICT(clave) DO UPDATE SET valor='7'"
+        )
+        return
+
+    connection.execute("PRAGMA foreign_keys=ON")
+    connection.execute("PRAGMA defer_foreign_keys=ON")
+    connection.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS sesiones (
+            id INTEGER PRIMARY KEY,
+            legislatura TEXT NOT NULL,
+            numero INTEGER NOT NULL,
+            fecha TEXT,
+            zip_url TEXT,
+            diario_url TEXT,
+            UNIQUE (legislatura, numero)
+        );
+        CREATE TABLE IF NOT EXISTS grupos (
+            id INTEGER PRIMARY KEY,
+            legislatura TEXT NOT NULL,
+            sigla TEXT NOT NULL,
+            nombre_oficial TEXT,
+            UNIQUE (legislatura, sigla)
+        );
+        CREATE TABLE IF NOT EXISTS grupos_alias (
+            id INTEGER PRIMARY KEY,
+            grupo_id INTEGER NOT NULL,
+            alias TEXT NOT NULL,
+            UNIQUE(grupo_id, alias),
+            FOREIGN KEY(grupo_id) REFERENCES grupos(id)
+        );
+        CREATE TABLE IF NOT EXISTS votacion_norma (
+            votacion_id INTEGER NOT NULL,
+            norma_id INTEGER NOT NULL,
+            rol TEXT NOT NULL CHECK(rol IN ('convalidacion','tramitacion_proyecto_ley','otra')),
+            PRIMARY KEY(votacion_id, norma_id),
+            FOREIGN KEY(votacion_id) REFERENCES votaciones(id) ON DELETE CASCADE,
+            FOREIGN KEY(norma_id) REFERENCES leyes(id) ON DELETE CASCADE
+        );
+        """
+    )
+
+    leg_rows = connection.execute(
+        "SELECT DISTINCT legislatura, sesion, fecha, zip_url, diario_url "
+        "FROM votaciones WHERE sesion IS NOT NULL"
+    ).fetchall()
+    for row in leg_rows:
+        connection.execute(
+            "INSERT OR IGNORE INTO sesiones(legislatura,numero,fecha,zip_url,diario_url) "
+            "VALUES(?,?,?,?,?)",
+            (row["legislatura"] or "XV", row["sesion"], row["fecha"],
+             row["zip_url"], row["diario_url"]),
+        )
+
+    alias_map = {
+        "GP": "Grupo Parlamentario Popular en el Congreso",
+        "GS": "Grupo Parlamentario Socialista",
+        "GVOX": "Grupo Parlamentario VOX",
+        "SUMAR": "Grupo Parlamentario Plurinacional SUMAR",
+        "GCUP": "Grupo Parlamentario de Esquerra Republicana-EH Bildu",
+        "GER": "Grupo Parlamentario Republicano",
+        "GEP": "Grupo Parlamentario Euskal Herria Bildu",
+        "GPlu": "Grupo Parlamentario Mixto",
+        "Mixto": "Grupo Parlamentario Mixto",
+    }
+    source_groups = connection.execute(
+        "SELECT DISTINCT grupo FROM votos_grupo WHERE grupo IS NOT NULL "
+        "UNION SELECT DISTINCT grupo FROM votos_diputado WHERE grupo IS NOT NULL"
+    ).fetchall()
+    for (text,) in ((row[0],) for row in source_groups):
+        sigla = str(text).strip()
+        leg = "XV"
+        official = alias_map.get(sigla, sigla)
+        connection.execute(
+            "INSERT INTO grupos(legislatura,sigla,nombre_oficial) "
+            "VALUES(?,?,?) ON CONFLICT(legislatura,sigla) "
+            "DO UPDATE SET nombre_oficial=excluded.nombre_oficial",
+            (leg, sigla, official),
+        )
+        gid = connection.execute(
+            "SELECT id FROM grupos WHERE legislatura=? AND sigla=?",
+            (leg, sigla),
+        ).fetchone()[0]
+        connection.execute(
+            "INSERT OR IGNORE INTO grupos_alias(grupo_id,alias) VALUES(?,?)",
+            (gid, sigla),
+        )
+    # Official names also appear as source text in the PDF.
+    for sigla, official in alias_map.items():
+        gid_row = connection.execute(
+            "SELECT id FROM grupos WHERE legislatura='XV' AND sigla=?",
+            (sigla,),
+        ).fetchone()
+        if gid_row:
+            connection.execute(
+                "INSERT OR IGNORE INTO grupos_alias(grupo_id,alias) VALUES(?,?)",
+                (gid_row[0], official),
+            )
+
+    connection.executescript(
+        """
+        ALTER TABLE votos_diputado RENAME TO votos_diputado_v6;
+        ALTER TABLE votos_grupo RENAME TO votos_grupo_v6;
+        ALTER TABLE votaciones RENAME TO votaciones_v6;
+        """
+    )
+    connection.executescript(
+        """
+        CREATE TABLE votaciones (
+            id INTEGER PRIMARY KEY,
+            legislatura TEXT NOT NULL,
+            sesion INTEGER NOT NULL,
+            numero_votacion INTEGER NOT NULL,
+            sesion_id INTEGER NOT NULL,
+            fecha TEXT,
+            expediente TEXT,
+            titulo TEXT,
+            si INTEGER,
+            no INTEGER,
+            abstenciones INTEGER,
+            no_votan INTEGER,
+            presentes INTEGER,
+            resultado TEXT,
+            referencia TEXT,
+            tipo_votacion TEXT,
+            pdf_url TEXT,
+            detalle_pdf_url TEXT,
+            diario_url TEXT,
+            xml_url TEXT,
+            json_url TEXT,
+            zip_url TEXT,
+            detalle_estado TEXT NOT NULL DEFAULT 'pendiente',
+            detalle_intentos INTEGER NOT NULL DEFAULT 0,
+            detalle_error TEXT,
+            detalle_ultimo_intento TEXT,
+            detalle_fuente TEXT,
+            detalle_hash TEXT,
+            detalle_extraido_en TEXT,
+            modalidad TEXT CHECK(modalidad IN ('electronica','llamamiento')),
+            es_demo INTEGER NOT NULL DEFAULT 0,
+            actualizado_en TEXT,
+            UNIQUE (legislatura, sesion, numero_votacion),
+            FOREIGN KEY(sesion_id) REFERENCES sesiones(id)
+        );
+        """
+    )
+    connection.execute("DROP TABLE IF EXISTS votacion_norma")
+    connection.execute(
+        """
+        CREATE TABLE votacion_norma (
+            votacion_id INTEGER NOT NULL,
+            norma_id INTEGER NOT NULL,
+            rol TEXT NOT NULL CHECK(rol IN ('convalidacion','tramitacion_proyecto_ley','otra')),
+            PRIMARY KEY(votacion_id, norma_id),
+            FOREIGN KEY(votacion_id) REFERENCES votaciones(id) ON DELETE CASCADE,
+            FOREIGN KEY(norma_id) REFERENCES leyes(id) ON DELETE CASCADE
+        )
+        """
+    )
+    old_vote_columns = _column_names(connection, "votaciones_v6")
+    selected = [c for c in (
+        "legislatura","sesion","numero_votacion","fecha","expediente","titulo","si","no",
+        "abstenciones","no_votan","presentes","resultado","referencia","tipo_votacion",
+        "pdf_url","detalle_pdf_url","diario_url","xml_url","json_url","zip_url",
+        "detalle_estado","detalle_intentos","detalle_error","detalle_ultimo_intento",
+        "es_demo","actualizado_en",
+    ) if c in old_vote_columns]
+    old_rows = connection.execute(
+        "SELECT id, " + ", ".join(selected) + " FROM votaciones_v6"
+    ).fetchall()
+    for row in old_rows:
+        leg = row["legislatura"] or "XV"
+        ses = row["sesion"]
+        session = connection.execute(
+            "SELECT id FROM sesiones WHERE legislatura=? AND numero=?",
+            (leg, ses),
+        ).fetchone()
+        sid = session[0] if session else None
+        if sid is None:
+            session = connection.execute(
+                "INSERT INTO sesiones(legislatura,numero,fecha,zip_url,diario_url) "
+                "VALUES(?,?,?,?,?)",
+                (leg, ses, row["fecha"], row["zip_url"], row["diario_url"]),
+            )
+            sid = session.lastrowid
+        connection.execute(
+            """
+            INSERT INTO votaciones(
+              id,legislatura,sesion,numero_votacion,sesion_id,fecha,expediente,titulo,
+              si,no,abstenciones,no_votan,presentes,resultado,referencia,tipo_votacion,
+              pdf_url,detalle_pdf_url,diario_url,xml_url,json_url,zip_url,
+              detalle_estado,detalle_intentos,detalle_error,detalle_ultimo_intento,
+              es_demo,actualizado_en
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            """,
+            (
+                row["id"], leg, ses, row["numero_votacion"], sid, row["fecha"],
+                row["expediente"], row["titulo"], row["si"], row["no"],
+                row["abstenciones"], row["no_votan"], row["presentes"], row["resultado"],
+                row["referencia"], row["tipo_votacion"], row["pdf_url"],
+                row["detalle_pdf_url"], row["diario_url"], row["xml_url"], row["json_url"],
+                row["zip_url"], row["detalle_estado"], row["detalle_intentos"],
+                row["detalle_error"], row["detalle_ultimo_intento"], row["es_demo"],
+                row["actualizado_en"],
+            ),
+        )
+
+    connection.executescript(
+        """
+        ALTER TABLE diputados RENAME TO diputados_v6;
+        """
+    )
+    connection.executescript(
+        """
+        CREATE TABLE diputados (
+            id INTEGER PRIMARY KEY,
+            legislatura TEXT NOT NULL,
+            nombre TEXT NOT NULL,
+            nombre_normalizado TEXT NOT NULL,
+            circunscripcion TEXT,
+            formacion_electoral TEXT,
+            fecha_alta TEXT,
+            fecha_condicion_plena TEXT,
+            fecha_alta_grupo TEXT,
+            fecha_baja TEXT,
+            fecha_baja_grupo TEXT,
+            estado TEXT,
+            grupo TEXT,
+            biografia TEXT,
+            origen TEXT NOT NULL CHECK(origen IN ('opendata','votacion')) DEFAULT 'opendata',
+            revision TEXT CHECK(revision IS NULL OR revision='por_revisar'),
+            UNIQUE(legislatura,nombre_normalizado)
+        );
+        """
+    )
+    # Copy profiles.
+    old_dep_columns = _column_names(connection, "diputados_v6")
+    dep_fields = [c for c in (
+        "id","legislatura","nombre","nombre_normalizado","circunscripcion",
+        "formacion_electoral","fecha_alta","fecha_condicion_plena","fecha_alta_grupo",
+        "fecha_baja","fecha_baja_grupo","estado","grupo","biografia",
+    ) if c in old_dep_columns]
+    dep_rows = connection.execute(
+        "SELECT " + ", ".join(dep_fields) + " FROM diputados_v6"
+    ).fetchall()
+    for row in dep_rows:
+        values = dict(row)
+        connection.execute(
+            """
+            INSERT INTO diputados(
+              id,legislatura,nombre,nombre_normalizado,circunscripcion,formacion_electoral,
+              fecha_alta,fecha_condicion_plena,fecha_alta_grupo,fecha_baja,fecha_baja_grupo,
+              estado,grupo,biografia,origen,revision
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'opendata', NULL)
+            """,
+            (
+                values["id"], values.get("legislatura") or "XV", values["nombre"],
+                values["nombre_normalizado"], values.get("circunscripcion"),
+                values.get("formacion_electoral"), values.get("fecha_alta"),
+                values.get("fecha_condicion_plena"), values.get("fecha_alta_grupo"),
+                values.get("fecha_baja"), values.get("fecha_baja_grupo"),
+                values.get("estado"), values.get("grupo"), values.get("biografia"),
+            ),
+        )
+    connection.executescript(
+        """
+        CREATE TABLE votos_grupo (
+            votacion_id INTEGER NOT NULL,
+            grupo_id INTEGER NOT NULL,
+            si INTEGER NOT NULL DEFAULT 0,
+            no INTEGER NOT NULL DEFAULT 0,
+            abstenciones INTEGER NOT NULL DEFAULT 0,
+            no_votan INTEGER NOT NULL DEFAULT 0,
+            total INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(votacion_id,grupo_id),
+            FOREIGN KEY(votacion_id) REFERENCES votaciones(id) ON DELETE CASCADE,
+            FOREIGN KEY(grupo_id) REFERENCES grupos(id)
+        );
+        CREATE TABLE votos_diputado (
+            votacion_id INTEGER NOT NULL,
+            diputado_id INTEGER NOT NULL,
+            grupo_id INTEGER,
+            grupo_origen TEXT NOT NULL CHECK(grupo_origen IN ('fuente','padron')),
+            sentido TEXT NOT NULL CHECK(sentido IN ('si','no','abstencion','no_vota')),
+            telematico INTEGER NOT NULL DEFAULT 0,
+            telematico_origen TEXT CHECK(telematico_origen IN ('pdf','asiento_-1')),
+            asiento_fuente TEXT,
+            diputado_nombre TEXT,
+            PRIMARY KEY(votacion_id,diputado_id),
+            FOREIGN KEY(votacion_id) REFERENCES votaciones(id) ON DELETE CASCADE,
+            FOREIGN KEY(diputado_id) REFERENCES diputados(id),
+            FOREIGN KEY(grupo_id) REFERENCES grupos(id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_votos_diputado_diputado ON votos_diputado(diputado_id,votacion_id);
+        CREATE INDEX IF NOT EXISTS idx_votos_diputado_votacion_grupo_sentido ON votos_diputado(votacion_id,grupo_id,sentido);
+        CREATE INDEX IF NOT EXISTS idx_votaciones_fecha ON votaciones(fecha);
+        CREATE INDEX IF NOT EXISTS idx_votaciones_sesion ON votaciones(sesion_id);
+        CREATE INDEX IF NOT EXISTS idx_votacion_norma_norma ON votacion_norma(norma_id);
+        CREATE INDEX IF NOT EXISTS idx_votacion_norma_votacion ON votacion_norma(votacion_id);
+        CREATE INDEX IF NOT EXISTS idx_diputados_legislatura_nombre ON diputados(legislatura,nombre_normalizado);
+        """
+    )
+    # Copy group totals and reconcile nominal deputy rows before removing v6 tables.
+    for row in connection.execute(
+        "SELECT votacion_id, grupo, si, no, abstenciones, no_votan, total "
+        "FROM votos_grupo_v6"
+    ).fetchall():
+        gid_row = connection.execute(
+            "SELECT id FROM grupos WHERE legislatura='XV' AND sigla=?",
+            (row["grupo"],),
+        ).fetchone()
+        if gid_row is None:
+            gid = connection.execute(
+                "INSERT INTO grupos(legislatura,sigla,nombre_oficial) "
+                "VALUES('XV',?,?)",
+                (row["grupo"], row["grupo"]),
+            ).lastrowid
+        else:
+            gid = gid_row[0]
+        connection.execute(
+            """
+            INSERT INTO votos_grupo(
+              votacion_id,grupo_id,si,no,abstenciones,no_votan,total
+            ) VALUES(?,?,?,?,?,?,?)
+            """,
+            (row["votacion_id"], gid, row["si"], row["no"],
+             row["abstenciones"], row["no_votan"], row["total"]),
+        )
+
+    for row in connection.execute(
+        "SELECT votacion_id,diputado_nombre,grupo,sentido,telematico,diputado_id "
+        "FROM votos_diputado_v6"
+    ).fetchall():
+        name = str(row["diputado_nombre"] or "").strip()
+        normalized = _normalizar_nombre_diputado(name)
+        candidates = connection.execute(
+            "SELECT id FROM diputados WHERE legislatura='XV' AND nombre_normalizado=?",
+            (normalized,),
+        ).fetchall()
+        if len(candidates) == 1:
+            diputado_id = candidates[0][0]
+        else:
+            revision = "por_revisar" if name.casefold().startswith("cuesta rodriguez") else None
+            existing = connection.execute(
+                "SELECT id FROM diputados WHERE legislatura='XV' AND nombre_normalizado=?",
+                (normalized,),
+            ).fetchone()
+            if existing:
+                diputado_id = existing[0]
+            else:
+                diputado_id = connection.execute(
+                    """
+                    INSERT INTO diputados(
+                      legislatura,nombre,nombre_normalizado,estado,origen,revision
+                    ) VALUES('XV',?,?,NULL,'votacion',?)
+                    """,
+                    (name, normalized, revision),
+                ).lastrowid
+        gid_row = connection.execute(
+            "SELECT id FROM grupos WHERE legislatura='XV' AND sigla=?",
+            (row["grupo"],),
+        ).fetchone()
+        gid = gid_row[0] if gid_row else None
+        sentido = str(row["sentido"]).strip().casefold()
+        if sentido in ("sí", "si"):
+            sentido = "si"
+        elif sentido in ("no",):
+            sentido = "no"
+        elif sentido in ("abstención", "abstencion"):
+            sentido = "abstencion"
+        else:
+            sentido = "no_vota"
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO votos_diputado(
+              votacion_id,diputado_id,grupo_id,grupo_origen,sentido,
+              telematico,telematico_origen,asiento_fuente,diputado_nombre
+            ) VALUES(?,?,?,?,?,?,?,?,?)
+            """,
+            (row["votacion_id"], diputado_id, gid,
+             "fuente" if gid is not None else "fuente", sentido,
+             int(row["telematico"] or 0), None, None, name),
+        )
+
+    connection.execute("DROP TABLE votos_diputado_v6")
+    connection.execute("DROP TABLE votos_grupo_v6")
+    connection.execute("DROP TABLE votaciones_v6")
+    connection.execute("DROP TABLE diputados_v6")
+    connection.execute(
+        "UPDATE diputados SET revision='por_revisar' "
+        "WHERE nombre_normalizado='cuesta rodriguez maria del socorro'"
+    )
+    connection.execute(
+        "INSERT INTO meta(clave,valor) VALUES('schema_version','7') "
+        "ON CONFLICT(clave) DO UPDATE SET valor='7'"
+    )
 def _values(record: Mapping[str, Any] | None, fields: tuple[str, ...], kwargs: dict[str, Any]) -> dict[str, Any]:
     if record is None:
         values = dict(kwargs)
@@ -531,17 +1048,33 @@ def _guardar_votacion(connection: sqlite3.Connection, values: Mapping[str, Any])
             sources[category] = candidate
     detail_pdf_url = sources["detalle_pdf_url"]
     diario_url = sources["diario_url"]
+    legislatura = str(values.get("legislatura") or "XV")
+    sesion = int(values.get("sesion") or 0)
+    sid_row = connection.execute(
+        "SELECT id FROM sesiones WHERE legislatura=? AND numero=?",
+        (legislatura, sesion),
+    ).fetchone()
+    if sid_row:
+        sesion_id = sid_row["id"]
+    else:
+        sesion_id = connection.execute(
+            "INSERT INTO sesiones(legislatura,numero,fecha,zip_url,diario_url) "
+            "VALUES(?,?,?,?,?)",
+            (legislatura, sesion, _normalize_date(values.get("fecha")),
+             sources["zip_url"], diario_url),
+        ).lastrowid
     connection.execute(
         """
         INSERT INTO votaciones (
-            legislatura, sesion, numero_votacion, fecha, expediente, titulo,
+            legislatura, sesion, numero_votacion, sesion_id, fecha, expediente, titulo,
             si, no, abstenciones, no_votan, presentes, resultado,
             referencia, tipo_votacion,
             pdf_url, detalle_pdf_url, diario_url, xml_url, json_url, zip_url,
             detalle_estado, detalle_intentos, detalle_error,
             detalle_ultimo_intento, es_demo, actualizado_en
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(legislatura, sesion, numero_votacion) DO UPDATE SET
+            sesion_id = excluded.sesion_id,
             fecha = excluded.fecha,
             expediente = excluded.expediente,
             titulo = excluded.titulo,
@@ -575,6 +1108,7 @@ def _guardar_votacion(connection: sqlite3.Connection, values: Mapping[str, Any])
             values.get("legislatura"),
             values.get("sesion"),
             values.get("numero_votacion"),
+            sesion_id,
             _normalize_date(values.get("fecha")),
             values.get("expediente"),
             values.get("titulo"),
@@ -696,6 +1230,68 @@ def _normalizar_nombre_diputado(nombre: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", without_accents).strip()
 
 
+def resolver_diputado(
+    nombre_fuente: str,
+    grupo: str | None,
+    legislatura: str,
+    connection: sqlite3.Connection | None = None,
+) -> int:
+    """Resolve one deputy by exact normalized name, never by fuzzy similarity."""
+    normalized = _normalizar_nombre_diputado(nombre_fuente)
+    if not normalized:
+        raise ValueError("El nombre fuente no puede estar vacío.")
+    if connection is not None:
+        alias = connection.execute(
+            "SELECT diputado_id FROM diputados_alias "
+            "WHERE alias_normalizado=?",
+            (normalized,),
+        ).fetchone()
+        if alias:
+            return int(alias["diputado_id"])
+        candidates = connection.execute(
+            "SELECT id, grupo FROM diputados "
+            "WHERE legislatura=? AND nombre_normalizado=?",
+            (legislatura, normalized),
+        ).fetchall()
+        if len(candidates) == 1:
+            return int(candidates[0]["id"])
+        if len(candidates) > 1 and grupo:
+            matches = [row for row in candidates if (row["grupo"] or "").casefold() == grupo.casefold()]
+            if len(matches) == 1:
+                return int(matches[0]["id"])
+        existing = connection.execute(
+            "SELECT id FROM diputados WHERE legislatura=? AND nombre_normalizado=?",
+            (legislatura, normalized),
+        ).fetchone()
+        if existing:
+            return int(existing["id"])
+        review = "por_revisar" if "cuesta rodriguez" in normalized else None
+        cursor = connection.execute(
+            """
+            INSERT INTO diputados(
+              legislatura,nombre,nombre_normalizado,estado,grupo,origen,revision
+            ) VALUES(?,?,?,?,?, 'votacion', ?)
+            """,
+            (legislatura, nombre_fuente.strip(), normalized, None, grupo, review),
+        )
+        return int(cursor.lastrowid)
+    with _connection() as connection:
+        return resolver_diputado(nombre_fuente, grupo, legislatura, connection)
+
+
+def _sentido_nominal(sentido: Any) -> str:
+    value = str(sentido or "").strip().casefold()
+    if value in ("si", "sí"):
+        return "si"
+    if value == "no":
+        return "no"
+    if value in ("abstencion", "abstención"):
+        return "abstencion"
+    if value in ("no_vota", "no vota", "no votan"):
+        return "no_vota"
+    raise ValueError(f"Sentido nominal no válido: {sentido!r}")
+
+
 def guardar_detalle_votacion(
     votacion_id: int,
     detalle: Mapping[str, Any],
@@ -720,15 +1316,29 @@ def guardar_detalle_votacion(
         connection.execute("DELETE FROM votos_grupo WHERE votacion_id = ?", (votacion_id,))
         connection.execute("DELETE FROM votos_diputado WHERE votacion_id = ?", (votacion_id,))
         for grupo in grupos:
+            source_sigla = str(grupo["grupo"]).strip()
+            gid_row = connection.execute(
+                "SELECT id FROM grupos WHERE legislatura=? AND sigla=?",
+                ("XV", source_sigla),
+            ).fetchone()
+            if gid_row:
+                grupo_id = gid_row["id"]
+            else:
+                cursor = connection.execute(
+                    "INSERT INTO grupos(legislatura,sigla,nombre_oficial) "
+                    "VALUES(?,?,?)",
+                    ("XV", source_sigla, source_sigla),
+                )
+                grupo_id = cursor.lastrowid
             connection.execute(
                 """
                 INSERT INTO votos_grupo (
-                    votacion_id, grupo, si, no, abstenciones, no_votan, total
+                    votacion_id, grupo_id, si, no, abstenciones, no_votan, total
                 ) VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     votacion_id,
-                    grupo["grupo"],
+                    grupo_id,
                     int(grupo.get("si", 0)),
                     int(grupo.get("no", 0)),
                     int(grupo.get("abstenciones", 0)),
@@ -737,26 +1347,49 @@ def guardar_detalle_votacion(
                 ),
             )
         for row in diputados:
-            normalized = _normalizar_nombre_diputado(str(row["diputado_nombre"]))
-            candidates = connection.execute(
-                "SELECT id, grupo FROM diputados "
-                "WHERE legislatura = 'XV' AND nombre_normalizado = ?",
-                (normalized,),
-            ).fetchall()
-            diputado_id = int(candidates[0]["id"]) if len(candidates) == 1 else None
+            source_name = str(row["diputado_nombre"]).strip()
+            source_group = str(row.get("grupo") or "").strip()
+            diputado_id = resolver_diputado(source_name, source_group, "XV", connection)
+            gid_row = connection.execute(
+                "SELECT id FROM grupos WHERE legislatura='XV' AND sigla=?",
+                (source_group,),
+            ).fetchone()
+            grupo_id = gid_row["id"] if gid_row else None
+            if grupo_id is not None:
+                deputy_group = connection.execute(
+                    "SELECT grupo FROM diputados WHERE id=?",
+                    (diputado_id,),
+                ).fetchone()
+                if deputy_group and deputy_group["grupo"]:
+                    connection.execute(
+                        "UPDATE grupos SET nombre_oficial=? "
+                        "WHERE id=?",
+                        (deputy_group["grupo"], grupo_id),
+                    )
+            telematico = int(row.get("telematico", False))
+            asiento = row.get("asiento")
+            if telematico != 1 and str(asiento) == "-1":
+                telematico = 1
+            telematico_origen = (
+                "pdf" if row.get("telematico") else
+                ("asiento_-1" if str(asiento) == "-1" else None)
+            )
             connection.execute(
                 """
                 INSERT INTO votos_diputado (
-                    votacion_id, diputado_nombre, grupo, sentido, telematico, diputado_id
-                ) VALUES (?, ?, ?, ?, ?, ?)
+                    votacion_id, diputado_id, grupo_id, grupo_origen, sentido,
+                    telematico, telematico_origen, asiento_fuente, diputado_nombre
+                ) VALUES (?, ?, ?, 'fuente', ?, ?, ?, ?, ?)
                 """,
                 (
                     votacion_id,
-                    row["diputado_nombre"],
-                    row.get("grupo"),
-                    row["sentido"],
-                    int(row.get("telematico", False)),
                     diputado_id,
+                    grupo_id,
+                    _sentido_nominal(row["sentido"]),
+                    telematico,
+                    telematico_origen,
+                    None if asiento is None else str(asiento),
+                    source_name,
                 ),
             )
         connection.execute(
@@ -882,6 +1515,8 @@ def _detalle_guardado_inconsistencia(
 
 
 def _revalidar_detalles_guardados(connection: sqlite3.Connection) -> None:
+    if "sesion_id" in _column_names(connection, "votaciones"):
+        return
     rows = connection.execute(
         "SELECT * FROM votaciones WHERE detalle_estado = 'ok'"
     ).fetchall()
@@ -927,20 +1562,21 @@ def _revalidar_detalles_guardados(connection: sqlite3.Connection) -> None:
             )
 
 
-def obtener_grupos_votacion(votacion_id: int) -> list[dict[str, Any]]:
+def obtener_grupos_votacion(
+    votacion_id: int,
+    limit: int = 20,
+    offset: int = 0,
+) -> list[dict[str, Any]]:
     with _connection() as connection:
         rows = connection.execute(
-            "SELECT g.*, COALESCE(("
-            "SELECT d.grupo FROM votos_diputado vd "
-            "JOIN diputados d ON d.id = vd.diputado_id "
-            "WHERE vd.votacion_id = g.votacion_id AND vd.grupo = g.grupo "
-            "AND d.grupo IS NOT NULL AND TRIM(d.grupo) != '' "
-            "GROUP BY d.grupo ORDER BY COUNT(*) DESC, d.grupo ASC LIMIT 1"
-            "), g.grupo) AS nombre_oficial FROM votos_grupo g JOIN votaciones v "
-            "ON v.id = g.votacion_id WHERE g.votacion_id = ? "
+            "SELECT g.*, gr.sigla AS grupo, gr.nombre_oficial "
+            "FROM votos_grupo g "
+            "JOIN grupos gr ON gr.id=g.grupo_id "
+            "JOIN votaciones v ON v.id=g.votacion_id "
+            "WHERE g.votacion_id=? "
             "AND v.detalle_estado = 'ok' "
-            "ORDER BY total DESC, grupo ASC",
-            (votacion_id,),
+            "ORDER BY g.total DESC, gr.sigla ASC LIMIT ? OFFSET ?",
+            (votacion_id, limit, offset),
         ).fetchall()
     return [dict(row) for row in rows]
 
@@ -953,29 +1589,65 @@ def obtener_diputados_votacion(
     with _connection() as connection:
         if sentido:
             rows = connection.execute(
-                "SELECT d.* FROM votos_diputado d JOIN votaciones v "
-                "ON v.id = d.votacion_id WHERE d.votacion_id = ? "
-                "AND v.detalle_estado = 'ok' AND d.grupo = ? AND d.sentido = ? "
-                "ORDER BY diputado_nombre",
-                (votacion_id, grupo, sentido),
+                "SELECT d.*, vd.diputado_nombre AS diputado_nombre, vd.sentido, vd.telematico "
+                "FROM votos_diputado vd "
+                "JOIN diputados d ON d.id=vd.diputado_id "
+                "JOIN grupos gr ON gr.id=vd.grupo_id "
+                "JOIN votaciones v ON v.id=vd.votacion_id "
+                "WHERE vd.votacion_id=? AND v.detalle_estado='ok' "
+                "AND gr.sigla=? AND vd.sentido=? "
+                "ORDER BY d.nombre",
+                (votacion_id, grupo, _sentido_nominal(sentido)),
             ).fetchall()
         else:
             rows = connection.execute(
-                "SELECT d.* FROM votos_diputado d JOIN votaciones v "
-                "ON v.id = d.votacion_id WHERE d.votacion_id = ? "
-                "AND v.detalle_estado = 'ok' AND d.grupo = ? "
-                "ORDER BY sentido, diputado_nombre",
+                "SELECT d.*, vd.diputado_nombre AS diputado_nombre, vd.sentido, vd.telematico "
+                "FROM votos_diputado vd "
+                "JOIN diputados d ON d.id=vd.diputado_id "
+                "JOIN grupos gr ON gr.id=vd.grupo_id "
+                "JOIN votaciones v ON v.id=vd.votacion_id "
+                "WHERE vd.votacion_id=? AND v.detalle_estado='ok' "
+                "AND gr.sigla=? "
+                "ORDER BY vd.sentido,d.nombre",
                 (votacion_id, grupo),
             ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def diputados_de_grupo_en_votacion(
+    votacion_id: int,
+    grupo_id: int,
+    sentido: str | None = None,
+    limit: int = 20,
+    offset: int = 0,
+) -> list[dict[str, Any]]:
+    clauses = ["vd.votacion_id=?", "vd.grupo_id=?", "v.detalle_estado='ok'"]
+    params: list[Any] = [votacion_id, grupo_id]
+    if sentido:
+        clauses.append("vd.sentido=?")
+        params.append(_sentido_nominal(sentido))
+    params.extend([limit, offset])
+    with _connection() as connection:
+        rows = connection.execute(
+            "SELECT d.*, vd.sentido, vd.telematico "
+            "FROM votos_diputado vd "
+            "JOIN diputados d ON d.id=vd.diputado_id "
+            "JOIN votaciones v ON v.id=vd.votacion_id "
+            "WHERE " + " AND ".join(clauses) +
+            " ORDER BY d.nombre LIMIT ? OFFSET ?",
+            params,
+        ).fetchall()
     return [dict(row) for row in rows]
 
 
 def obtener_grupo_por_prefijo(votacion_id: int, prefijo: str) -> str | None:
     with _connection() as connection:
         row = connection.execute(
-            "SELECT g.grupo FROM votos_grupo g JOIN votaciones v "
+            "SELECT gr.sigla FROM votos_grupo g "
+            "JOIN grupos gr ON gr.id=g.grupo_id "
+            "JOIN votaciones v "
             "ON v.id = g.votacion_id WHERE g.votacion_id = ? "
-            "AND v.detalle_estado = 'ok' AND g.grupo LIKE ? LIMIT 1",
+            "AND v.detalle_estado = 'ok' AND gr.sigla LIKE ? LIMIT 1",
             (votacion_id, f"{prefijo}%"),
         ).fetchone()
     return None if row is None else str(row["grupo"])
@@ -1165,20 +1837,27 @@ def obtener_votacion_oficial(
     return None if row is None else dict(row)
 
 
-def votaciones_de_norma(norma_id: int) -> list[dict[str, Any]]:
-    """Return all non-demo votes linked by legal reference or exact expediente."""
+def votaciones_de_norma(norma_id: int, limit: int = 20, offset: int = 0) -> list[dict[str, Any]]:
+    """Return paginated non-demo votes explicitly linked to a norm."""
     with _connection() as connection:
         rows = connection.execute(
             """
             SELECT DISTINCT v.*
             FROM leyes l
-            JOIN votaciones v
-              ON (l.referencia IS NOT NULL AND v.referencia = l.referencia)
-              OR (l.expediente IS NOT NULL AND v.expediente = l.expediente)
-            WHERE l.id = ? AND l.es_demo = 0 AND v.es_demo = 0
-            ORDER BY v.fecha DESC, v.id DESC
+            JOIN votaciones v ON
+              v.detalle_estado='ok'
+              AND (
+                EXISTS (
+                  SELECT 1 FROM votacion_norma vn
+                  WHERE vn.norma_id=l.id AND vn.votacion_id=v.id
+                )
+                OR (l.referencia IS NOT NULL AND v.referencia=l.referencia)
+                OR (l.expediente IS NOT NULL AND v.expediente=l.expediente)
+              )
+            WHERE l.id=? AND l.es_demo=0 AND v.es_demo=0
+            ORDER BY v.fecha DESC,v.id DESC LIMIT ? OFFSET ?
             """,
-            (norma_id,),
+            (norma_id, limit, offset),
         ).fetchall()
     return [dict(row) for row in rows]
 
@@ -1335,7 +2014,12 @@ def obtener_diputado_por_id(diputado_id: int) -> dict[str, Any] | None:
     return None if row is None else dict(row)
 
 
-def buscar_diputados(texto: str, limit: int = 20) -> list[dict[str, Any]]:
+def buscar_diputados(
+    texto: str,
+    limit: int = 20,
+    legislatura: str = "XV",
+    offset: int = 0,
+) -> list[dict[str, Any]]:
     if not isinstance(limit, int) or isinstance(limit, bool) or limit < 0:
         raise ValueError("limit debe ser un entero mayor o igual que cero.")
     normalized = _normalizar_texto_busqueda(texto)
@@ -1343,7 +2027,8 @@ def buscar_diputados(texto: str, limit: int = 20) -> list[dict[str, Any]]:
         return []
     with _connection() as connection:
         rows = connection.execute(
-            "SELECT * FROM diputados WHERE legislatura = 'XV' ORDER BY nombre"
+            "SELECT * FROM diputados WHERE legislatura=? ORDER BY nombre",
+            (legislatura,),
         ).fetchall()
     terms = normalized.split()
     matches = [
@@ -1372,6 +2057,171 @@ def obtener_votos_diputado(diputado_id: int, limit: int = 10) -> list[dict[str, 
             (diputado_id, limit),
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+def votos_de_diputado(
+    diputado_id: int,
+    sentido: str | None = None,
+    norma_id: int | None = None,
+    limit: int = 20,
+    offset: int = 0,
+) -> list[dict[str, Any]]:
+    clauses = ["vd.diputado_id=?", "v.detalle_estado='ok'", "v.es_demo=0"]
+    params: list[Any] = [diputado_id]
+    if sentido:
+        clauses.append("vd.sentido=?")
+        params.append(_sentido_nominal(sentido))
+    if norma_id is not None:
+        clauses.append(
+            "EXISTS (SELECT 1 FROM votacion_norma vn "
+            "WHERE vn.votacion_id=v.id AND vn.norma_id=? )"
+        )
+        params.append(norma_id)
+    params.extend([limit, offset])
+    with _connection() as connection:
+        rows = connection.execute(
+            "SELECT v.*, vd.sentido, vd.telematico "
+            "FROM votos_diputado vd JOIN votaciones v ON v.id=vd.votacion_id "
+            "WHERE " + " AND ".join(clauses) +
+            " ORDER BY v.fecha DESC,v.id DESC LIMIT ? OFFSET ?",
+            params,
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def contar_votos_de_diputado(
+    diputado_id: int,
+    sentido: str | None = None,
+    norma_id: int | None = None,
+) -> int:
+    clauses = ["vd.diputado_id=?", "v.detalle_estado='ok'", "v.es_demo=0"]
+    params: list[Any] = [diputado_id]
+    if sentido:
+        clauses.append("vd.sentido=?")
+        params.append(_sentido_nominal(sentido))
+    if norma_id is not None:
+        clauses.append(
+            "EXISTS (SELECT 1 FROM votacion_norma vn "
+            "WHERE vn.votacion_id=v.id AND vn.norma_id=? )"
+        )
+        params.append(norma_id)
+    with _connection() as connection:
+        row = connection.execute(
+            "SELECT COUNT(*) AS n FROM votos_diputado vd "
+            "JOIN votaciones v ON v.id=vd.votacion_id "
+            "WHERE " + " AND ".join(clauses),
+            params,
+        ).fetchone()
+    return int(row["n"])
+
+
+def resumen_votos_diputado(diputado_id: int) -> dict[str, int]:
+    with _connection() as connection:
+        rows = connection.execute(
+            "SELECT vd.sentido, COUNT(*) n FROM votos_diputado vd "
+            "JOIN votaciones v ON v.id=vd.votacion_id "
+            "WHERE vd.diputado_id=? AND v.detalle_estado='ok' "
+            "GROUP BY vd.sentido",
+            (diputado_id,),
+        ).fetchall()
+    return {row["sentido"]: int(row["n"]) for row in rows}
+
+
+def voto_de_diputado_en_votacion(diputado_id: int, votacion_id: int) -> dict[str, Any] | None:
+    with _connection() as connection:
+        row = connection.execute(
+            "SELECT vd.*, d.nombre AS diputado_nombre "
+            "FROM votos_diputado vd JOIN diputados d ON d.id=vd.diputado_id "
+            "JOIN votaciones v ON v.id=vd.votacion_id "
+            "WHERE vd.diputado_id=? AND vd.votacion_id=? "
+            "AND v.detalle_estado='ok'",
+            (diputado_id, votacion_id),
+        ).fetchone()
+    return None if row is None else dict(row)
+
+
+def contar_diputados_de_grupo_en_votacion(votacion_id: int, grupo_id: int, sentido: str | None = None) -> int:
+    clauses = ["vd.votacion_id=?", "vd.grupo_id=?", "v.detalle_estado='ok'"]
+    params: list[Any] = [votacion_id, grupo_id]
+    if sentido:
+        clauses.append("vd.sentido=?")
+        params.append(_sentido_nominal(sentido))
+    with _connection() as connection:
+        row = connection.execute(
+            "SELECT COUNT(*) n FROM votos_diputado vd "
+            "JOIN votaciones v ON v.id=vd.votacion_id "
+            "WHERE " + " AND ".join(clauses),
+            params,
+        ).fetchone()
+    return int(row["n"])
+
+
+def normas_de_votacion(
+    votacion_id: int,
+    limit: int = 20,
+    offset: int = 0,
+) -> list[dict[str, Any]]:
+    with _connection() as connection:
+        rows = connection.execute(
+            "SELECT l.*, vn.rol FROM votacion_norma vn "
+            "JOIN leyes l ON l.id=vn.norma_id "
+            "WHERE vn.votacion_id=? ORDER BY l.referencia,l.id LIMIT ? OFFSET ?",
+            (votacion_id, limit, offset),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def otras_votaciones_de_norma(norma_id: int, votacion_id: int, limit: int = 20, offset: int = 0) -> list[dict[str, Any]]:
+    with _connection() as connection:
+        rows = connection.execute(
+            "SELECT v.* FROM votacion_norma vn JOIN votaciones v ON v.id=vn.votacion_id "
+            "WHERE vn.norma_id=? AND v.id<>? AND v.detalle_estado='ok' "
+            "ORDER BY v.fecha DESC,v.id DESC LIMIT ? OFFSET ?",
+            (norma_id, votacion_id, limit, offset),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def votaciones_de_sesion(
+    legislatura: str,
+    numero_sesion: int,
+    limit: int = 20,
+    offset: int = 0,
+) -> list[dict[str, Any]]:
+    with _connection() as connection:
+        rows = connection.execute(
+            "SELECT v.* FROM votaciones v "
+            "WHERE v.legislatura=? AND v.sesion=? "
+            "AND v.es_demo=0 ORDER BY v.numero_votacion LIMIT ? OFFSET ?",
+            (legislatura, numero_sesion, limit, offset),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def votacion_anterior_siguiente(votacion_id: int) -> dict[str, Any]:
+    with _connection() as connection:
+        row = connection.execute(
+            "SELECT * FROM votaciones WHERE id=? AND es_demo=0",
+            (votacion_id,),
+        ).fetchone()
+        if not row:
+            return {"anterior": None, "siguiente": None}
+        anterior = connection.execute(
+            "SELECT * FROM votaciones WHERE legislatura=? AND fecha<=? "
+            "AND (fecha<? OR (fecha=? AND id<?)) AND detalle_estado='ok' "
+            "ORDER BY fecha DESC,id DESC LIMIT 1",
+            (row["legislatura"], row["fecha"], row["fecha"], row["fecha"], votacion_id),
+        ).fetchone()
+        siguiente = connection.execute(
+            "SELECT * FROM votaciones WHERE legislatura=? AND fecha>=? "
+            "AND (fecha>? OR (fecha=? AND id>?)) AND detalle_estado='ok' "
+            "ORDER BY fecha ASC,id ASC LIMIT 1",
+            (row["legislatura"], row["fecha"], row["fecha"], row["fecha"], votacion_id),
+        ).fetchone()
+    return {
+        "anterior": None if anterior is None else dict(anterior),
+        "siguiente": None if siguiente is None else dict(siguiente),
+    }
 
 
 def obtener_cobertura_nominal() -> dict[str, int | str | None]:

@@ -78,7 +78,7 @@ Ocultos del menú, pero operativos por compatibilidad: `/ultimas_leyes`, `/ultim
 
 ## (g) Problemas conocidos
 - El backfill consultó hasta 2026-12-09 y no encontró sesiones posteriores al 203 (2026-10-02); cobertura futura depende de la fuente oficial.
-- No se obtiene detalle nominal de la sesión 203; la fuente observada solo ofrece Diario de Sesiones y ZIP con dos PNG de totales. No mostrar nombres.
+- La sesión 203 no ofrece JSON/XML/PDF individual en los datos guardados; el Diario de Sesiones enlazado sí contiene listas nominales por sentido en las páginas impresas 56–70. El bot no las extrae y el ZIP de la sesión contiene dos PNG agregados; no mostrar nombres desde el ZIP.
 - Los registros de resoluciones y correcciones que citan una ley no se consideran disposiciones originales; quedan sin enlace si el título no identifica de forma directa una disposición.
 - El detalle JSON de la sesión 203 no está publicado; volverá a intentarse durante la ventana configurable de 14 días.
 
@@ -144,3 +144,65 @@ Ocultos del menú, pero operativos por compatibilidad: `/ultimas_leyes`, `/ultim
 - `.env.example` incluye todas las variables operativas y `.gitignore` excluye secretos, base, datos, logs, IDE y copias.
 - Revisión Git: no hay `.env`, `transparencia.db`, `data/` ni copias versionados; no se encontró el token en archivos rastreados ni en el historial.
 - Suite final: 141 tests pasaron. Auditoría: 194 leyes, 15 votaciones, 13 con detalle, 2 sin detalle, 0 errores, 110 enlaces BOE y `integrity_check=ok` por la lectura existente.
+
+## (p) Tarea 10 — auditoría nominal y modelo relacional
+- Informe: `docs/auditoria_nominal.md`. CSV diario de cobertura: `data/exploracion/calendario_XV.csv`; tiene 1.212 fechas desde 2023-08-17 hasta 2026-12-10 y deja vacíos los días no verificados. El inicio de la legislatura no queda confirmado como primera fecha de votación.
+- No se modificaron código del bot ni `transparencia.db`. SHA-256 antes y después: `252f8776f3f848aa0f27643fae975a1581428b5209de033481cf7b49212d78a0`.
+- En las 13 votaciones `ok` hay 350 filas por voto y no hay descuadres entre sentidos nominales, `votos_grupo` y totales guardados. Hay 4.550 filas nominales; 1.781 (39,14 %) tienen `diputado_id`, 2.769 (60,86 %) no.
+- 219 de los 220 nombres no enlazados tienen coincidencia normalizada en `diputados` con estado baja (2.758 filas): probable falta de reconciliación retroactiva tras cargar el dataset de bajas. Un caso, “Cuesta Rodríguez, María del Socorro” (11 filas), queda pendiente de resolver frente a la variante corta.
+- El JSON/PDF local de sesión 195/1 coincide en nombres y sentidos (350), pero difiere en 15 marcas telemáticas: JSON usa `asiento=-1`, que el parser actual convierte en falso. Los grupos también difieren en representación (siglas y nombres oficiales).
+- El Diario local de sesión 203 contiene voto nominal en listas por sentido (páginas impresas 56–70); se corrige así la descripción previa de que solo se conoce resultado agregado. No se ha implementado extracción del Diario.
+- La página del 02/10/2026, el XML/PDF individual consultados, el calendario mensual y los ZIP de sesiones 130/195 respondieron HTTP 403; no se continuó consultando. No se confirma el inventario XML, ZIP 130/195, primera fecha de votación XV ni agenda oficial tras 02/10/2026. El backfill anterior sí registró 69 días hasta 09/12/2026 y un solo día con votos.
+- La muestra disponible no alcanza 20 JSON/PDF de fechas distintas: 13 JSON de dos fechas y un PDF nominal. Estimación condicionada: 32,8 KB/JSON, 105,5 KB/PDF (un ejemplar), 350 filas/votación y ~20,5 KB de filas+índice por votación en SQLite.
+- Pendiente de aprobación antes de cualquier cambio: migración idempotente a `schema_version=7`, perfiles provisionales para no enlazados, regla de telemático para `asiento=-1`, y Diario de Sesiones como fuente nominal alternativa. El detalle del esquema y los riesgos están en el informe; la propuesta no se aplicó.
+
+## (q) Tarea 11 — padrón XV, esquema v7 y reconciliación
+- 2026-12-10: el sumario BOE del 06/10/2026 y BOE-A-2026-20742 confirman el Real Decreto 806/2026, elecciones 29/11/2026 y reunión constitutiva de las Cámaras el 23/12/2026; no se verificaron votaciones posteriores al 02/10/2026.
+- Paso 0 bloqueado por 403: `robots.txt` e índice de diputados devolvieron HTTP 403 sin reintentos. Instantánea local prioritaria: `data/snapshots/diputados_XV_20261210/diputados_activos.json`, copia exacta de `sources/diputados.json` (137 registros), SHA-256 documentado; el conjunto vivo de bajas no quedó disponible.
+- `sources/diputados.json` contiene 137 registros activos, nueve claves observadas y no tiene bajas ni identificador oficial; cada clave real y la ausencia de fecha baja quedan documentadas. La definición de `cargar_diputados()` coincide con los 137 activos locales; no se usa "baja" como etiqueta de pantalla.
+- La base tiene 137 perfiles activos y 275 perfiles con fecha de baja real; 213 tienen fecha coincidente con el cierre/documento de disolución según el campo observado. Las personas que votaron hasta el 02/10/2026 no se retiran automáticamente por estado histórico.
+- Esquema v7 aplicado con copia `transparencia.db.20261210T112329Z.v6-before-v7.bak`: `sesiones`, `grupos`, `grupos_alias`, `votacion_norma`, sesión por legislatura/número y claves nominales por grupo/diputado. Conserva 194 leyes, 1 suscriptor y 15 votaciones.
+- Migración real: 4.550 votos enlazados, 219 coincidencias únicas reenlazadas retroactivamente, 2.769 nulos eliminados; Cuesta Rodríguez, María del Socorro quedó provisional con revisión humana en `docs/diputados_por_revisar.md`.
+- Telemático validado con 15 casos reales 195/1 en JSON/PDF de caché mediante `asiento=-1` y marca PDF; `telematico_origen` conserva la procedencia.
+- Verificación v7: `foreign_key_check` vacío, `integrity_check=ok`, 4550 votos con diputado y grupo, 15 votaciones y 3 sesiones, sin votos huérfanos; consulte `scripts/verificar_integridad.py`.
+- Resultado final: suite 141/141 verde, incluida migración e idempotencia; el SHA-256 final de `transparencia.db` es `55613f17d6b975f246c7f8005f360367f3f04cef769474bdb40ae7c1d1c0d178`.
+
+## (r) Tarea 11b — cierre y comprobación
+- Esquema v7 completo en texto: `sesiones (1:N) votaciones`, `grupos (1:N) votos_grupo/votos_diputado`, `diputados (1:N) votos_diputado`, `leyes (1:N) votacion_norma (N:1) votaciones`, `diputados_alias(N:1) diputados`. `votacion_norma` tiene 4 filas reales de alta confianza (195/1 RDL 20, 195/2 RDL 20, 203/1 RDL 26, 203/2 RDL 27); se creó solo por expediente exacto o referencia exacta cuyo título legal es sujeto único.
+- Conexión única: `database._connection()` activa `PRAGMA foreign_keys=ON` y `journal_mode=WAL` en `database.py:82-96`. Índices reales: diputado/votación, votación/grupo/sentido, fecha, sesión, norma/votación, norma y diputado legislatura/nombre.
+- Alias manual: `diputados_alias(alias_normalizado, diputado_id, origen, verificado, creado_en)` creado por `init_db`; `resolver_diputado(...)` consulta primero el alias. `scripts/resolver_revision.py --dry-run` no ejecutado sobre datos reales.
+- Consultas públicas: `votos_de_diputado(diputado_id, sentido=None, norma_id=None, limit=20, offset=0)`, `contar_votos_de_diputado(...)`, `resumen_votos_diputado(diputado_id)`, `voto_de_diputado_en_votacion(diputado_id, votacion_id)`, `grupos_de_votacion(votacion_id)`, `diputados_de_grupo_en_votacion(votacion_id, grupo_id, sentido=None, limit=20, offset=0)`, `contar_diputados_de_grupo_en_votacion(...)`, `votaciones_de_norma(norma_id, limit=20, offset=0)`, `normas_de_votacion(votacion_id)`, `otras_votaciones_de_norma(norma_id, votacion_id, limit=20, offset=0)`, `votaciones_de_sesion(legislatura, numero_sesion)`, `votacion_anterior_siguiente(votacion_id)`, `buscar_diputados(texto, limit=20, legislatura='XV', offset=0)`.
+- Scripts nuevos: `scripts/importar_padron.py`, `scripts/resolver_revision.py`, `scripts/reconciliar_diputados.py`, `scripts/verificar_integridad.py`. Integridad integrada en `scripts/auditoria.py`.
+- `fecha_baja` es el campo exacto. Las 213 filas reales usan `06/10/2026`; las 62 restantes se distribuyen entre 46 fechas desde `06/09/2023` hasta `11/09/2026`, con máximos `06/12/2023` (8) y `01/12/2023` (3). Hay 27 pares con perfil activo posterior en la misma circunscripción, pero la base no prueba que sea el mismo asiento; no se concluye sustitución exacta.
+- Etiqueta propuesta no implementada: «Fin de mandato: <fecha>». En esta base no hay fecha para 137 activos ni campo que permita inferir una regla general sobre ellos.
+- Telemático: solo 195/1 tiene asiento `-1` en 15 filas y las 15 tienen origen `pdf`; las demás votaciones tienen cero filas `asiento_fuente=-1` en el almacén actual. La etiqueta solo debe mostrarse con `telematico_origen='pdf'` hasta obtener más PDFs reales.
+- Padrón derivado: `data/snapshots/diputados_XV_20261210/diputados_con_fecha_baja_desde_bd.json`, cabecera de procedencia y SHA-256 `fcfc0c2e777734c4e32c2a8aadaf4fbe3ca8e369571b2d235a308e495ae85cb0`.
+- Suite antes: 141; suite después: 151. Pruebas nuevas: migración v6, idempotencia, re-enlace de bajas, Cuesta sin fusión, telemático PDF/sin PDF, navegación sin detalle/sin votos, navegación paginada y rendimiento sintético 500.000 con `EXPLAIN QUERY PLAN`.
+
+## (s) Bloqueo Akamai del Congreso
+- `robots.txt` y las páginas pueden devolver HTTP 403/429 a clientes no navegador. El proyecto no imita navegadores, no cambia identidad ni usa proxies.
+- `scraper._request()` registra el bloqueado, código y referencia Akamai. El ciclo aplica backoff 1 h, 3 h, 6 h, 24 h según 403 consecutivos y vuelve a 1 h al primer éxito.
+- Durante bloqueo no se guardan novedades, no se modifica `ultima_actualizacion` y no se generan avisos de usuario.
+- `/estado` muestra último éxito/fallo, 403 consecutivos, próximo reintento y referencia del bloqueo.
+- `scripts/sondear_acceso.py` hace exactamente una petición a `robots.txt` y una a una página, sin reintentos ni cambio de identidad.
+- Suite actual: 156 tests; desde el cierre anterior de 151 se añadieron 5 pruebas de bloqueo/backoff y acceso.
+
+## (t) Tarea 12a — acceso controlado al Congreso
+- Añadido `acceso_congreso.py`: módulo único, resultado tipado, `TransporteRequests`, `TransporteNavegador` por CDP, estado persistente y caché estricta por hash.
+- `scraper.py` redirige todas las URLs de `congreso.es` al módulo; BOE y otros dominios conservan `requests`.
+- Estado nuevo en `data/estado_acceso.json`, con transporte, sondeos, éxitos/fallos, bloqueos, referencia, navegación diaria y bloqueo manual.
+- Configuración y `.env.example` incluyen modos, Brave, CDP, perfil, ritmo, lotes, presupuesto, ventana y sondeo diario.
+- `/estado` muestra transporte, navegaciones sobre el tope, próximo sondeo, bloqueo y disponibilidad/motivo de Brave.
+- Suite final: 166 tests verdes; se añadieron pruebas falsas y reloj simulado para fallback, sondeo, caché, backoff y degradación.
+- Uso real 10/12/2026: índice de diputados cargado con Brave (HTTP 200); conjunto activo descargado en CSV, SHA-256 `160bc06c4cfb8de18ae5de6db4a589587d35fb6a16b4fa2a2ba04b6645424438`, 137 filas.
+- El conjunto de bajas no respondió en el intento real y no se reintentó. `importar_padron.py --dry-run` encontró 137 coincidencias y 137 diferencias solo por `fecha_baja_grupo=None` frente a `""`; no modificó la BD.
+- ZIP local de sesión 130: 44 archivos, 11 XML + 11 JSON + 11 PDF + 11 PNG; JSON, XML y PDF existen por cada votación, pero no se implementó procesamiento adicional.
+- Navegaciones reales gastadas: 2 de 600 permitidas en el día. El CSV registra 1.212 fechas XV; estimación mínima por tope diario: 3 días, sin contar ciclos ni paradas.
+
+## (u) Tarea 13 — navegación por ficha de diputado
+- Contexto (mecanismo a): codificado en `callback_data`; no se usa pila ni estado temporal. Los callbacks máximos mantienen menos de 64 bytes.
+- Prefijos nuevos: `d:f:` filtro/página de diputado; `v:dv:` votación desde diputado; `v:dg:` grupo del diputado; `v:dl:` lista paginada del grupo; `d:g:` ficha alcanzada por la lista; `v:n:` votación desde una norma; `v:no:` otras votaciones de una norma.
+- Ficha de diputado: solo `detalle_estado='ok'`, 5 por página, filtros por sentidos reales, resumen factual y fecha neutra solo si existe `fecha_baja`.
+- Ficha de votación: reutiliza `presentacion.ficha_votacion` y `teclados.ficha_votacion`; el contexto añade voto del diputado y navegación adicional sin duplicar el render base.
+- Grafo: Diputado → filtro/página → votación → Por grupos/grupo/lista 8x2 → otra ficha → volver a lista → volver a votación → volver a la lista original. Norma → votaciones → votación contexto norma → volver a norma. Contextos ausentes vuelven al padre lógico o Inicio con mensaje amable.
+- Clasificación: 0 tipos genéricos `Votación` permanecen en el inventario real actual; se ampliaron dictamen, moción, proposición no de ley, declaración y enmienda.

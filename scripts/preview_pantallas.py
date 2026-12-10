@@ -161,7 +161,31 @@ def main() -> int:
                     _show(
                         "Ficha de diputado",
                         presentacion.ficha_diputado(deputy, deputy_votes, updated),
+                        teclados.ficha_diputado(
+                            int(deputy["id"]), len(deputy_votes), 0, "t",
+                            votaciones=deputy_votes,
+                        ),
                     )
+                    if deputy_votes:
+                        vote = deputy_votes[0]
+                        row = database.voto_de_diputado_en_votacion(
+                            int(deputy["id"]), int(vote["id"])
+                        )
+                        context = {
+                            "diputado": deputy,
+                            "sentido": row["sentido"] if row else None,
+                            "sense_code": "t",
+                            "page": 0,
+                            "telematico": row.get("telematico") if row else False,
+                            "telematico_origen": row.get("telematico_origen") if row else None,
+                        }
+                        _show(
+                            "Ficha de votación en contexto de diputado",
+                            presentacion.ficha_votacion(
+                                vote, updated, coverage, contexto=context
+                            ),
+                            teclados.ficha_votacion(vote, contexto=context),
+                        )
 
     months = database.obtener_meses_calendario()
     _show(

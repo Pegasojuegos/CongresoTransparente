@@ -71,6 +71,32 @@ SQLite se crea o migra al arrancar. La carga periódica comienza después del in
 | `BOE_VENTANA_DIAS_RDL` | `7` | Ventana BOE de decretos-leyes |
 | `BOE_VENTANA_DIAS_LEYES` | `30` | Ventana BOE de leyes |
 | `MAX_BOE_SUMARIOS_POR_CICLO` | `30` | Máximo de sumarios BOE por ciclo |
+| `ACCESO_CONGRESO` | `auto` | `auto`, `requests` o `navegador` |
+| `NAV_COMANDO` | `flatpak run com.brave.Browser` | Comando para Brave |
+| `NAV_CDP_PORT` | `9222` | Puerto CDP |
+| `NAV_PERFIL` | perfil propio de Flatpak | Perfil persistente |
+| `NAV_RETARDO_MIN` | `5` | Retardo mínimo, nunca inferior a 4 s |
+| `NAV_RETARDO_MAX` | `15` | Retardo máximo |
+| `NAV_LOTE_MIN` | `30` | Navegaciones mínimas por lote |
+| `NAV_LOTE_MAX` | `50` | Navegaciones máximas por lote |
+| `NAV_PAUSA_LOTE_MIN` | `180` | Pausa mínima entre lotes |
+| `NAV_PAUSA_LOTE_MAX` | `480` | Pausa máxima entre lotes |
+| `NAV_MAX_DIA` | `600` | Máximo de navegaciones diarias |
+| `NAV_MAX_CICLO` | `20` | Máximo de navegaciones del ciclo |
+| `NAV_VENTANA_INICIO` | `8` | Inicio horario Europe/Madrid |
+| `NAV_VENTANA_FIN` | `22` | Fin horario Europe/Madrid |
+| `NAV_IDLE_CIERRE_MIN` | `10` | Cierre automático tras inactividad |
+| `SONDEO_REQUESTS_HORAS` | `24` | Periodo del sondeo requests |
+
+## Acceso al Congreso
+
+El acceso autorizado usa `acceso_congreso.obtener()` para todas las URLs de `congreso.es`. En modo `auto`, una sola petición con `requests` activa el respaldo a Brave; si ya está seleccionado el navegador, no se vuelve a probar `requests` salvo el sondeo diario de `robots.txt`. Los modos `requests` y `navegador` fuerzan el transporte.
+
+Brave se lanza en Flatpak con perfil propio y CDP, reutiliza una instancia ya activa en el puerto configurado y solo cierra el proceso propio. HTML, JSON y XML se leen de `page.goto()`/`response.body()`; PDF y ZIP usan descarga o navegación del navegador; CSV reales pueden obtenerse por `fetch` del mismo origen después de cargar una página. No se usa `context.request`, stealth, falsificación de identidad, proxies, resolución de CAPTCHA ni evasión de límites.
+
+Los valores conservadores son retardo 5–15 s con mínimo absoluto de 4 s, lotes de 30–50 navegaciones y pausas de 3–8 minutos, máximo 600/día, 20 por ciclo y actividad entre 08:00 y 22:00 Europe/Madrid. Caché por hash; las páginas de menos de 30 días no se cachean. Un bloqueo 403/429 o Akamai detiene reintentos según backoff y, a la tercera incidencia seguida, marca acceso bloqueado hasta intervención manual.
+
+La pantalla de escritorio es necesaria para Brave. Sin `DISPLAY`/`WAYLAND_DISPLAY`, Flatpak o la aplicación, el módulo queda pendiente y el bot conserva los datos; no muestra avisos ni modifica `ultima_actualizacion`. Esta autorización es de navegación humana y ritmo conservador; una máquina servidor sin pantalla no actualizará el Congreso salvo otra autorización confirmada del titular.
 
 ## Comandos y navegación
 

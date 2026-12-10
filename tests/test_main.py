@@ -69,6 +69,7 @@ def test_initial_snapshot_suppresses_history_then_notifies_new_records(tmp_path,
     assert bot.sent == []
     assert database.get_meta(main.BASELINE_META_KEY) == "1"
     assert database.existe_ley("json:initial-law")
+    database.set_meta("congreso_proximo_reintento", "")
 
     database.anadir_suscriptor(123)
     later = {
@@ -414,3 +415,76 @@ def test_boe_network_failure_preserves_law_and_respects_cycle_limit(
     )
     assert saved["fuente_url"] == "https://www.congreso.es/1.pdf"
     assert saved["boe_url"] is None
+
+
+def test_403_congreso_activa_backoff_sin_actualizar_meta(tmp_path, monkeypatch):
+    db_path = tmp_path / "congreso-block.db"
+    monkeypatch.setattr(database, "DB_PATH", db_path)
+    database.init_db(db_path)
+    database.set_meta("ultima_actualizacion", "2026-12-10T12:00:00+00:00")
+
+    monkeypatch.setattr(
+        main.scraper,
+        "obtener_noticias_o_leyes",
+        lambda: {
+            "leyes": [],
+            "votaciones": [],
+            "ok": False,
+            "acceso": {
+                "bloqueado": True,
+                "codigo": 403,
+                "referencia": "Reference #18.5.1",
+            },
+        },
+    )
+
+    notified = []
+    monkeypatch.setattr(main, "_notify_subscribers", lambda *args: notified.append(args))
+
+    class FakeBot:
+        pass
+
+    assert not asyncio.run(main.actualizar_datos(FakeBot()))
+    assert database.get_meta("ultima_actualizacion") == "2026-12-10T12:00:00+00:00"
+    assert database.get_meta("congreso_403_consecutivos") == "1"
+    assert database.get_meta("congreso_bloqueo_referencia") == "Reference #18.5.1"
+    assert database.get_meta("congreso_proximo_reintento")
+    assert notified == []
+
+
+def test_backoff_consecutivo_crece_y_exito_vuelve_a_una_hora(tmp_path, monkeypatch):
+    db_path = tmp_path / "backoff.db"
+    monkeypatch.setattr(database, "DB_PATH", db_path)
+    database.init_db(db_path)
+
+    assert main._backoff_seconds(1) == 3600
+    assert main._backoff_seconds(2) == 10800
+    assert main._backoff_seconds(3) == 21600
+    assert main._backoff_seconds(4) == 86400
+
+    main.registrar_bloqueo_congreso(403, "Reference #1")
+    first = database.get_meta(main.CONGRESO_NEXT_RETRY)
+    main.registrar_bloqueo_congreso(403, "Reference #2")
+    second = database.get_meta(main.CONGRESO_NEXT_RETRY)
+    assert first != second
+
+    main.registrar_exito_congreso()
+    assert database.get_meta(main.CONGRESO_CONSECUTIVE_403 if hasattr(main, "CONGRESO_CONSECUTIVE_403") else "congreso_403_consecutivos") == "0"
+    assert database.get_meta("congreso_bloqueo_referencia") == ""
+
+
+def test_ciclo_programado_respeta_proximo_reintento(tmp_path, monkeypatch):
+    db_path = tmp_path / "scheduled-block.db"
+    monkeypatch.setattr(database, "DB_PATH", db_path)
+    database.init_db(db_path)
+    from datetime import datetime, timezone, timedelta
+    database.set_meta("congreso_proximo_reintento", (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat())
+
+    called = []
+    monkeypatch.setattr(main.scraper, "obtener_noticias_o_leyes", lambda: called.append(True))
+
+    class FakeBot:
+        pass
+
+    assert not asyncio.run(main.actualizar_datos(FakeBot()))
+    assert called == []

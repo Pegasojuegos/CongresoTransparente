@@ -84,3 +84,16 @@ Usa una cuenta de Telegram de prueba y un chat privado. Repite también las comp
 - Añadir despliegue 24/7 con supervisor, reinicio automático y monitorización externa.
 - Añadir alertas operativas fuera de Telegram para fallos repetidos.
 - Conservar métricas de latencia y cobertura por fuente.
+
+## Recorrido completo desde la ficha de diputado
+
+1. Abrir `/buscar`, escribir el nombre de un diputado y pulsar su ficha.
+2. Comprobar cabecera: nombre, grupo, circunscripción y formación en una sola línea, fecha neutra solo si existe, legislatura XV y rango factual de votaciones.
+3. Comprobar exactamente cinco filas por página, numeradas, con `fecha · tipo · titular — sentido`.
+4. Pulsar cada fila; debe abrirse la misma ficha de votación que desde Votaciones, con título, resultado, recuentos, grupos, fuentes y significado.
+5. Comprobar la línea `Voto de Apellidos, Nombre (Grupo): Sentido` y `Voto telemático` solo cuando proceda.
+6. Pulsar `👥 Su grupo en esta votación`; entrar en la lista de diputados del grupo, ocho por página y dos botones por fila.
+7. Pulsar otra ficha de diputado y usar `Volver a la lista del grupo`; debe volver a la misma página.
+8. Volver a la votación y pulsar `Volver a la lista de <Apellido>`; debe conservar filtro y página exactos.
+9. Pulsar `Otras votaciones de esta norma` si aparece y abrir una votación; volver debe llegar a la norma lógica.
+10. Desde una votación de norma abierta por Ley/Norma, comprobar que `Volver a la norma` devuelve a la ficha de la norma.

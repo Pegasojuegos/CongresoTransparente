@@ -197,6 +197,34 @@ def _vote_label(vote: Mapping[str, Any]) -> str:
     return kind
 
 
+def _titulo_corto_votacion(vote: Mapping[str, Any]) -> str:
+    title = _plain(vote.get("titulo"), "")
+    if not title:
+        return ""
+    kind = tipo_votacion(title)
+    if kind == "Dictamen":
+        match = re.search(r"(Cuenta General del Estado\s+\d{4})", title, re.IGNORECASE)
+        if match:
+            return match.group(1)
+    if kind == "Moción":
+        match = re.search(r"\bsobre\s+(.+?)(?:\.?\s*$)", title, re.IGNORECASE)
+        if match:
+            return recortar_titulo(match.group(1), 60)
+    if kind == "Proposición no de ley":
+        match = re.search(r"(Punto\s+\d+|Agenda\s+2030)", title, re.IGNORECASE)
+        if match:
+            return match.group(1)
+        match = re.search(r"(?:Proposición no de Ley[^,]*,\s*sobre\s+)(.+)", title, re.IGNORECASE)
+        if match:
+            return recortar_titulo(match.group(1), 60)
+    if kind == "Enmienda a la totalidad":
+        match = re.search(r"(Proyecto[^,;]*)", title, re.IGNORECASE)
+        if match:
+            return recortar_titulo(match.group(1), 60)
+    description = _title_description(title, _reference(vote))
+    return recortar_titulo(description, 60) if description else ""
+
+
 def _vote_data_line(vote: Mapping[str, Any]) -> str:
     items: list[str] = []
     formatted_date = formatear_fecha(vote.get("fecha"))
@@ -622,6 +650,7 @@ def ficha_votacion(
     votacion: Mapping[str, Any],
     actualizado: Any = None,
     cobertura: Mapping[str, Any] | None = None,
+    contexto: Mapping[str, Any] | None = None,
 ) -> str:
     title = _title_description(
         votacion.get("titulo"), _reference(votacion)
@@ -629,6 +658,15 @@ def ficha_votacion(
     lines = [f"<b>{_esc(_vote_label(votacion))}</b>"]
     if title:
         lines.append(f"<i>{_esc(recortar_titulo(title, 140))}</i>")
+    if contexto and contexto.get("diputado"):
+        deputy = contexto["diputado"]
+        vote_sense = contexto.get("sentido")
+        lines.append(
+            f"Voto de {_esc(deputy.get('nombre'))}"
+            f" ({_esc(deputy.get('grupo'))}): {_esc(_sense_label(vote_sense))}"
+        )
+        if contexto.get("telematico") is True and contexto.get("telematico_origen") == "pdf":
+            lines.append("Voto telemático")
     lines.extend(
         (
             html.escape(_vote_data_line(votacion)),
@@ -736,12 +774,67 @@ def pantalla_grupo(
     return _screen(lines, actualizado)
 
 
+def pantalla_otras_votaciones_norma(
+    votaciones: Sequence[Mapping[str, Any]],
+    diputado: Mapping[str, Any],
+    actualizado: Any = None,
+) -> str:
+    lines = ["<b>Otras votaciones de esta norma</b>"]
+    for index, vote in enumerate(votaciones, start=1):
+        date_text = _fecha_corta(vote.get("fecha"))
+        kind = tipo_votacion(vote.get("titulo"))
+        if kind == "Votación":
+            kind = _plain(vote.get("tipo_votacion"), "Votación")
+        reference = _reference(vote)
+        title = _titulo_corto_votacion(vote)
+        label = f"{kind} · {reference}" if reference else (
+            f"{kind} · {title}" if title else kind
+        )
+        row = vote.get("sentido")
+        sense = _sense_label(row)
+        lines.append(
+            f"{index}. {html.escape(date_text or 'Fecha no disponible')} · "
+            f"{html.escape(label)} — {html.escape(sense)}"
+        )
+    if not votaciones:
+        lines.append("No hay otras votaciones guardadas.")
+    return _screen(lines, actualizado)
+
+
+def pantalla_lista_diputados_grupo(
+    votacion: Mapping[str, Any],
+    grupo: Mapping[str, Any],
+    diputados: Sequence[Mapping[str, Any]],
+    pagina: int = 0,
+    actualizado: Any = None,
+) -> str:
+    name = _plain(grupo.get("nombre_oficial"), _plain(grupo.get("grupo"), "Grupo"))
+    lines = [
+        f"<b>{_esc(name)}</b>",
+        f"<i>{_esc(_vote_label(votacion))}</i>",
+    ]
+    page_items = diputados[pagina * 8:(pagina + 1) * 8]
+    for index, deputy in enumerate(page_items, start=pagina * 8 + 1):
+        deputy_name = _plain(
+            deputy.get("diputado_nombre") or deputy.get("nombre"),
+            "Nombre no disponible",
+        )
+        lines.append(f"{index}. {_esc(deputy_name)}")
+    if not page_items:
+        lines.append("No hay diputados disponibles.")
+    pages = max(1, (len(diputados) + 7) // 8)
+    if pages > 1:
+        lines.append(f"Página {pagina + 1} de {pages}")
+    return _screen(lines, actualizado)
+
+
 def ficha_diputado(
     diputado: Mapping[str, Any],
     votaciones: Sequence[Mapping[str, Any]],
     actualizado: Any = None,
     pagina: int = 0,
     cobertura: Mapping[str, Any] | None = None,
+    sentido: str | None = None,
 ) -> str:
     name = _plain(diputado.get("nombre"), "Nombre no disponible")
     lines = [f"<b>{_esc(name)}</b>"]
@@ -749,34 +842,58 @@ def ficha_diputado(
     if group:
         lines.append(f"Grupo: {_esc(group)}")
     constituency = _plain(diputado.get("circunscripcion"), "")
-    if constituency:
-        lines.append(f"Circunscripción: {_esc(constituency)}")
     formation = _plain(diputado.get("formacion_electoral"), "")
-    if formation:
-        lines.append(f"Formación electoral: {_esc(formation)}")
-    state = _plain(diputado.get("estado"), "")
-    if state:
-        lines.append(f"Situación en los datos: {_esc(state)}")
-    if cobertura:
-        coverage_date = formatear_fecha(cobertura.get("primera_fecha"))
-        coverage_total = cobertura.get("total")
-        if coverage_date and coverage_total is not None:
-            lines.append(
-                f"Detalle nominal disponible desde {html.escape(coverage_date)} "
-                f"para {_esc(coverage_total)} votaciones."
-            )
-        elif not int(coverage_total or 0):
-            lines.append("No hay votaciones con detalle nominal en los datos guardados.")
+    place = " · ".join(part for part in (constituency, formation) if part)
+    if place:
+        lines.append(_esc(place))
+    fecha_baja = diputado.get("fecha_baja")
+    if fecha_baja:
+        baja = formatear_fecha(fecha_baja)
+        if baja:
+            lines.append(f"Fin de mandato: {html.escape(baja)}")
+    lines.append("XV legislatura (2023–2026)")
+
+    total = len(votaciones)
+    if cobertura and cobertura.get("total") is not None:
+        total = int(cobertura["total"])
+    if total:
+        dates = [vote.get("fecha") for vote in votaciones if vote.get("fecha")]
+        first = formatear_fecha(min(dates)) if dates else None
+        last = formatear_fecha(max(dates)) if dates else None
+        coverage_text = (
+            f"Votaciones con detalle: {total}"
+            + (f" ({html.escape(first)} – {html.escape(last)})" if first and last else "")
+        )
+        lines.append(coverage_text)
+    else:
+        lines.append("Votaciones con detalle: 0")
+
+    summary = {}
+    for vote in votaciones:
+        sense = _sense_label(vote.get("sentido"))
+        summary[sense] = summary.get(sense, 0) + 1
+    if summary:
+        labels = ("Sí", "No", "Abstención", "No vota")
+        lines.append(" · ".join(f"{label} {summary[label]}" for label in labels if summary.get(label)))
     if not votaciones:
         lines.append("No hay votaciones con detalle disponible para este diputado.")
     page_items = votaciones[pagina * 5:(pagina + 1) * 5]
-    for vote in page_items:
+    for index, vote in enumerate(page_items, start=pagina * 5 + 1):
         date_text = _fecha_corta(vote.get("fecha"))
-        label = _reference(vote) or _vote_label(vote)
+        kind = tipo_votacion(vote.get("titulo"))
+        if kind == "Votación":
+            kind = _plain(vote.get("tipo_votacion"), "Votación")
+        reference = _reference(vote)
+        title = _titulo_corto_votacion(vote)
+        label = kind
+        if reference:
+            label = f"{kind} · {reference}"
+        elif title:
+            label = f"{kind} · {title}"
         sense = _sense_label(vote.get("sentido"))
         pieces = [piece for piece in (date_text, label, sense) if piece]
-        lines.append(" · ".join(html.escape(piece) for piece in pieces))
-    pages = max(1, (min(len(votaciones), 10) + 4) // 5)
+        lines.append(f"{index}. " + " — ".join((" · ".join(html.escape(piece) for piece in pieces[:-1]), html.escape(pieces[-1]))))
+    pages = max(1, (len(votaciones) + 4) // 5)
     if pages > 1:
         lines.append(f"Página {pagina + 1} de {pages} · últimas {min(len(votaciones), 10)} votaciones.")
     return _screen(lines, actualizado)

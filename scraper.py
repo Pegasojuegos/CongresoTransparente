@@ -30,6 +30,7 @@ import requests
 from bs4 import BeautifulSoup, Tag
 
 import config
+import acceso_congreso
 from referencias import extraer_referencia
 
 LOGGER = logging.getLogger(__name__)
@@ -42,6 +43,49 @@ USER_AGENT = (
     "CongresoTransparente/1.0 "
     "(https://github.com/Pegasojuegos/CongresoTransparente)"
 )
+
+_CONGRESO_STATUS_LOCK = threading.Lock()
+_CONGRESO_STATUS: dict[str, Any] = {
+    "bloqueado": False,
+    "codigo": None,
+    "referencia": None,
+}
+
+
+def _referencia_bloqueo(response: requests.Response) -> str | None:
+    text = getattr(response, "text", "") or ""
+    match = re.search(r"Reference\s*#\s*([0-9.]+)", text, re.IGNORECASE)
+    if match:
+        return f"Reference #{match.group(1)}"
+    headers = getattr(response, "headers", {}) or {}
+    header = headers.get("X-Akamai-Reference", "")
+    return header.strip() if header else None
+
+
+def reset_congreso_status() -> None:
+    with _CONGRESO_STATUS_LOCK:
+        _CONGRESO_STATUS.clear()
+        _CONGRESO_STATUS.update({"bloqueado": False, "codigo": None, "referencia": None})
+
+
+def obtener_estado_acceso_congreso() -> dict[str, Any]:
+    with _CONGRESO_STATUS_LOCK:
+        return dict(_CONGRESO_STATUS)
+
+
+class _RespuestaCongreso:
+    def __init__(self, resultado: acceso_congreso.Resultado):
+        self.status_code = resultado.status
+        self.content = resultado.contenido
+        self.text = resultado.contenido.decode("utf-8", errors="replace")
+        self.headers = {}
+        if resultado.referencia_bloqueo:
+            self.headers["X-Akamai-Reference"] = resultado.referencia_bloqueo
+        self.ok = 200 <= resultado.status < 300
+
+    def raise_for_status(self) -> None:
+        if not self.ok:
+            raise requests.HTTPError(f"HTTP {self.status_code}")
 
 _SESSION: requests.Session | None = None
 _SESSION_LOCK = threading.Lock()
@@ -73,6 +117,44 @@ def _request(
     allow_not_found: bool = False,
 ) -> requests.Response | None:
     """Fetch one URL politely; a denied or unavailable robots.txt blocks its host."""
+    host_inicial = (urlparse(url).hostname or "").lower()
+    if host_inicial in {"congreso.es", "www.congreso.es"} and getattr(_session, "__name__", "") == "_session":
+        if _SESSION is None:
+            acceso_congreso._GESTOR.requests = acceso_congreso.TransporteRequests(session=_session())
+            acceso_congreso._GESTOR.estado["transporte_actual"] = "requests"
+        if params:
+            url = requests.Request("GET", url, params=params).prepare().url
+        accept_lower = accept.lower()
+        if "json" in accept_lower:
+            tipo = "json"
+        elif "xml" in accept_lower:
+            tipo = "xml"
+        elif "pdf" in accept_lower:
+            tipo = "pdf"
+        elif "zip" in accept_lower:
+            tipo = "zip"
+        else:
+            tipo = "html"
+        resultado = acceso_congreso.obtener(url, tipo)
+        compat = _RespuestaCongreso(resultado)
+        texto = compat.text
+        if acceso_congreso.bloqueo(resultado.status, texto):
+            with _CONGRESO_STATUS_LOCK:
+                _CONGRESO_STATUS.update({
+                    "bloqueado": True,
+                    "codigo": resultado.status,
+                    "referencia": resultado.referencia_bloqueo,
+                })
+            return None
+        if allow_not_found and resultado.status == 404:
+            return compat
+        if resultado.status == 425 or resultado.status == 423:
+            return None
+        if resultado.status == 0:
+            return None
+        if resultado.status >= 400:
+            return None
+        return compat
     host = urlparse(url).netloc
     session = _session()
     with _REQUEST_LOCK:
@@ -90,6 +172,14 @@ def _request(
                 elif robots_response.status_code == 404:
                     LOGGER.info("robots.txt no publicado en %s; se permite continuar", robots_url)
                 else:
+                    if robots_response.status_code in (403, 429):
+                        with _CONGRESO_STATUS_LOCK:
+                            _CONGRESO_STATUS.update({
+                                "bloqueado": True,
+                                "codigo": robots_response.status_code,
+                                "referencia": _referencia_bloqueo(robots_response),
+                            })
+                        return None
                     LOGGER.warning(
                         "No se pudo consultar robots.txt en %s (HTTP %s); se permite continuar",
                         robots_url,
@@ -120,6 +210,14 @@ def _request(
             _LAST_REQUEST_BY_HOST[host] = time.monotonic()
             if allow_not_found and response.status_code == 404:
                 return response
+            if response.status_code in (403, 429):
+                with _CONGRESO_STATUS_LOCK:
+                    _CONGRESO_STATUS.update({
+                        "bloqueado": True,
+                        "codigo": response.status_code,
+                        "referencia": _referencia_bloqueo(response),
+                    })
+                return None
             response.raise_for_status()
             return response
         except requests.RequestException as exc:
@@ -1425,14 +1523,21 @@ def buscar_publicacion_boe(
 
 def obtener_noticias_o_leyes() -> dict[str, Any]:
     """Run the two Congreso sources once and return normalized records and status."""
+    reset_congreso_status()
     try:
         leyes = obtener_iniciativas_aprobadas()
         votaciones = obtener_votaciones()
     except (requests.RequestException, ValueError) as exc:
         LOGGER.warning("Fallo al actualizar las fuentes del Congreso: %s", exc)
-        return {"leyes": [], "votaciones": [], "ok": False}
+        return {
+            "leyes": [],
+            "votaciones": [],
+            "ok": False,
+            "acceso": obtener_estado_acceso_congreso(),
+        }
     return {
         "leyes": leyes,
         "votaciones": votaciones,
         "ok": bool(leyes or votaciones),
+        "acceso": obtener_estado_acceso_congreso(),
     }

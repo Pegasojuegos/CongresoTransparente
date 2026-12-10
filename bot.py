@@ -24,6 +24,7 @@ from telegram.ext import (
 import callbacks
 import config
 import database
+import acceso_congreso
 import presentacion
 import teclados
 from referencias import normalizar_busqueda
@@ -930,6 +931,7 @@ async def callback_handler(update: Update, context: CallbackContext[Any, Any, An
                 votes,
                 volver="law_item",
                 volver_args=(law_id,),
+                contexto_norma_id=law_id,
             )
         )
     elif action == "vote_menu":
@@ -1098,13 +1100,22 @@ async def callback_handler(update: Update, context: CallbackContext[Any, Any, An
             await _show_error_callback(query, "No se encontró ese diputado.")
             return
         votes, coverage = await asyncio.gather(
-            asyncio.to_thread(database.obtener_votos_diputado, int(deputy["id"]), 10),
+            asyncio.to_thread(database.obtener_votos_diputado, int(deputy["id"]), 100),
             asyncio.to_thread(database.obtener_cobertura_nominal),
         )
+        summary = await asyncio.to_thread(database.resumen_votos_diputado, int(deputy["id"]))
+        coverage = {**coverage, "total": len(votes), "summary": summary}
         await _edit_screen(
             query,
             presentacion.ficha_diputado(deputy, votes, updated, 0, coverage),
-            teclados.ficha_diputado(int(deputy["id"]), len(votes)),
+            teclados.ficha_diputado(
+                int(deputy["id"]), len(votes), 0, "t",
+                ["s" if summary.get("si") else ""] +
+                ["n" if summary.get("no") else ""] +
+                ["a" if summary.get("abstencion") else ""] +
+                ["x" if summary.get("no_vota") else ""],
+                votaciones=votes,
+            ),
         )
     elif action == "deputy_votes":
         deputy_id, page = int(args[0]), int(args[1])
@@ -1113,17 +1124,217 @@ async def callback_handler(update: Update, context: CallbackContext[Any, Any, An
             await _show_error_callback(query, "No se encontró ese diputado.")
             return
         votes, coverage = await asyncio.gather(
-            asyncio.to_thread(database.obtener_votos_diputado, deputy_id, 10),
+            asyncio.to_thread(database.obtener_votos_diputado, deputy_id, 100),
             asyncio.to_thread(database.obtener_cobertura_nominal),
         )
-        pages = max(1, (min(len(votes), 10) + 4) // 5)
+        summary = await asyncio.to_thread(database.resumen_votos_diputado, deputy_id)
+        coverage = {**coverage, "total": len(votes), "summary": summary}
+        pages = max(1, (len(votes) + 4) // 5)
         if page >= pages:
             await _show_error_callback(query, "No se encontró esa página de votaciones.")
             return
         await _edit_screen(
             query,
             presentacion.ficha_diputado(deputy, votes, updated, page, coverage),
-            teclados.ficha_diputado(deputy_id, len(votes), page),
+            teclados.ficha_diputado(
+                deputy_id, len(votes), page, "t",
+                ["s" if summary.get("si") else ""] +
+                ["n" if summary.get("no") else ""] +
+                ["a" if summary.get("abstencion") else ""] +
+                ["x" if summary.get("no_vota") else ""],
+                votaciones=votes,
+            ),
+        )
+    elif action == "deputy_filter":
+        deputy_id, sense_code, page = int(args[0]), args[1], int(args[2])
+        deputy = await asyncio.to_thread(database.obtener_diputado_por_id, deputy_id)
+        if deputy is None:
+            await _show_error_callback(query, "No se encontró ese diputado.")
+            return
+        sense_by_code = {"t": None, "s": "si", "n": "no", "a": "abstencion", "x": "no_vota"}
+        sense = sense_by_code[sense_code]
+        all_votes = await asyncio.to_thread(
+            database.votos_de_diputado, deputy_id, sense, None, 100, 0
+        )
+        summary = await asyncio.to_thread(database.resumen_votos_diputado, deputy_id)
+        coverage = await asyncio.to_thread(database.obtener_cobertura_nominal)
+        coverage = {**coverage, "total": len(all_votes), "summary": summary}
+        pages = max(1, (len(all_votes) + 4) // 5)
+        if page >= pages:
+            await _show_error_callback(query, "No se encontró esa página de votaciones.")
+            return
+        available = [
+            code for code, key in (
+                ("s", "si"), ("n", "no"), ("a", "abstencion"), ("x", "no_vota")
+            ) if summary.get(key)
+        ]
+        await _edit_screen(
+            query,
+            presentacion.ficha_diputado(
+                deputy, all_votes, updated, page, coverage, sentido=sense_code
+            ),
+            teclados.ficha_diputado(
+                deputy_id, len(all_votes), page, sense_code, available,
+                votaciones=all_votes,
+            ),
+        )
+    elif action == "norma_other_votes":
+        current_vote_id, law_id, deputy_id = int(args[0]), int(args[1]), int(args[2])
+        deputy = await asyncio.to_thread(database.obtener_diputado_por_id, deputy_id)
+        others = await asyncio.to_thread(
+            database.otras_votaciones_de_norma, law_id, current_vote_id
+        )
+        decorated = []
+        for vote in others:
+            row = await asyncio.to_thread(
+                database.voto_de_diputado_en_votacion,
+                deputy_id,
+                int(vote["id"]),
+            )
+            if row:
+                decorated.append({**vote, "sentido": row["sentido"]})
+        await _edit_screen(
+            query,
+            presentacion.pantalla_otras_votaciones_norma(
+                decorated, deputy or {}, updated
+            ),
+            teclados.otras_votaciones_norma(
+                decorated, deputy_id, "t", 0, law_id
+            ),
+        )
+    elif action == "norma_vote":
+        vote_id, law_id = int(args[0]), int(args[1])
+        vote = await asyncio.to_thread(database.obtener_votacion_por_id, vote_id)
+        if vote is None:
+            await _show_error_callback(query, "No se encontró esa votación.")
+            return
+        coverage = await asyncio.to_thread(database.obtener_cobertura)
+        context = {"law_id": law_id}
+        await _edit_screen(
+            query,
+            presentacion.ficha_votacion(vote, updated, coverage, contexto=context),
+            teclados.ficha_votacion(vote, contexto=context),
+        )
+    elif action == "deputy_vote":
+        vote_id, deputy_id, sense_code, page = int(args[0]), int(args[1]), args[2], int(args[3])
+        vote = await asyncio.to_thread(database.obtener_votacion_por_id, vote_id)
+        deputy = await asyncio.to_thread(database.obtener_diputado_por_id, deputy_id)
+        row = await asyncio.to_thread(database.voto_de_diputado_en_votacion, deputy_id, vote_id)
+        if vote is None or deputy is None or row is None:
+            await _show_error_callback(query, "No se encontró esa votación.")
+            return
+        coverage = await asyncio.to_thread(database.obtener_cobertura)
+        norms = await asyncio.to_thread(database.normas_de_votacion, vote_id)
+        other_votes = []
+        norma_id = norms[0]["id"] if norms else None
+        if norma_id:
+            other_votes = await asyncio.to_thread(
+                database.otras_votaciones_de_norma, norma_id, vote_id
+            )
+        context = {
+            "diputado": deputy,
+            "sentido": row["sentido"],
+            "sense_code": sense_code,
+            "page": page,
+            "telematico": row.get("telematico"),
+            "telematico_origen": row.get("telematico_origen"),
+            "norma_id": norma_id,
+            "otras_votaciones": bool(other_votes),
+        }
+        await _edit_screen(
+            query,
+            presentacion.ficha_votacion(vote, updated, coverage, contexto=context),
+            teclados.ficha_votacion(vote, contexto=context),
+        )
+    elif action == "deputy_vote_groups":
+        vote_id, deputy_id, sense_code, page = int(args[0]), int(args[1]), args[2], int(args[3])
+        vote = await asyncio.to_thread(database.obtener_votacion_por_id, vote_id)
+        deputy = await asyncio.to_thread(database.obtener_diputado_por_id, deputy_id)
+        row = await asyncio.to_thread(database.voto_de_diputado_en_votacion, deputy_id, vote_id)
+        groups = await asyncio.to_thread(database.obtener_grupos_votacion, vote_id)
+        if vote is None or deputy is None or row is None:
+            await _show_error_callback(query, "No se encontró esa votación.")
+            return
+        group_index = next(
+            (index for index, group in enumerate(groups)
+             if int(group.get("grupo_id") or 0) == int(row.get("grupo_id") or -1)),
+            None,
+        )
+        if group_index is None:
+            group_index = next(
+                (index for index, group in enumerate(groups)
+                 if str(group.get("grupo")) == str(row.get("grupo_origen"))),
+                0,
+            )
+        if group_index >= len(groups):
+            await _show_error_callback(query, "No se encontró el grupo del diputado.")
+            return
+        group = groups[group_index]
+        deputies = await asyncio.to_thread(
+            database.obtener_diputados_votacion,
+            vote_id,
+            str(group["grupo"]),
+        )
+        pages = max(1, (len(deputies) + 7) // 8)
+        coverage = await asyncio.to_thread(database.obtener_cobertura)
+        await _edit_screen(
+            query,
+            presentacion.pantalla_lista_diputados_grupo(
+                vote, group, deputies, 0, updated
+            ),
+            teclados.diputados_grupo_contexto(
+                vote_id, group_index, deputy_id, sense_code, page,
+                deputies, 0, pages,
+            ),
+        )
+    elif action == "group_deputies":
+        vote_id, group_index, deputy_id, sense_code, page = (
+            int(args[0]), int(args[1]), int(args[2]), args[3], int(args[4])
+        )
+        vote = await asyncio.to_thread(database.obtener_votacion_por_id, vote_id)
+        groups = await asyncio.to_thread(database.obtener_grupos_votacion, vote_id)
+        if vote is None or group_index >= len(groups):
+            await _show_error_callback(query, "No se encontró ese grupo.")
+            return
+        group = groups[group_index]
+        deputies = await asyncio.to_thread(
+            database.obtener_diputados_votacion,
+            vote_id,
+            str(group["grupo"]),
+        )
+        pages = max(1, (len(deputies) + 7) // 8)
+        if page >= pages:
+            await _show_error_callback(query, "No se encontró esa página del grupo.")
+            return
+        coverage = await asyncio.to_thread(database.obtener_cobertura)
+        await _edit_screen(
+            query,
+            presentacion.pantalla_lista_diputados_grupo(
+                vote, group, deputies, page, updated
+            ),
+            teclados.diputados_grupo_contexto(
+                vote_id, group_index, deputy_id, sense_code, 0,
+                deputies, page, pages,
+            ),
+        )
+    elif action == "group_deputy":
+        other_id, vote_id, group_index, sense_code, page = (
+            int(args[0]), int(args[1]), int(args[2]), args[3], int(args[4])
+        )
+        deputy = await asyncio.to_thread(database.obtener_diputado_por_id, other_id)
+        if deputy is None:
+            await _show_error_callback(query, "No se encontró ese diputado.")
+            return
+        votes = await asyncio.to_thread(database.obtener_votos_diputado, other_id, 100)
+        summary = await asyncio.to_thread(database.resumen_votos_diputado, other_id)
+        coverage = await asyncio.to_thread(database.obtener_cobertura_nominal)
+        coverage = {**coverage, "total": len(votes), "summary": summary}
+        await _edit_screen(
+            query,
+            presentacion.ficha_diputado(deputy, votes, updated, 0, coverage),
+            teclados.ficha_diputado_grupo(
+                other_id, vote_id, group_index, sense_code, page,
+            ),
         )
     elif action == "date_months":
         page = int(args[0])
@@ -1352,17 +1563,35 @@ async def estado(update: Update, context: CallbackContext[Any, Any, Any, Any]) -
     if chat is None or int(chat.id) != config.ADMIN_CHAT_ID:
         return
 
-    updated, coverage, pending, without_boe, subscribers, follows = await asyncio.gather(
+    updated, coverage, pending, without_boe, subscribers, follows, cg_last_success, cg_last_failure, cg_403, cg_next, cg_ref, acceso = await asyncio.gather(
         asyncio.to_thread(database.get_meta, "ultima_actualizacion"),
         asyncio.to_thread(database.obtener_cobertura),
         asyncio.to_thread(database.contar_detalles_por_estado),
         asyncio.to_thread(lambda: len(database.listar_normas_sin_boe())),
         asyncio.to_thread(database.contar_suscriptores),
         asyncio.to_thread(database.contar_seguimientos_totales),
+        asyncio.to_thread(database.get_meta, "congreso_ultimo_exito"),
+        asyncio.to_thread(database.get_meta, "congreso_ultimo_fallo"),
+        asyncio.to_thread(database.get_meta, "congreso_403_consecutivos"),
+        asyncio.to_thread(database.get_meta, "congreso_proximo_reintento"),
+        asyncio.to_thread(database.get_meta, "congreso_bloqueo_referencia"),
+        asyncio.to_thread(acceso_congreso.estado_acceso),
     )
     updated_text = html.escape(updated or "No disponible")
     primera = html.escape(str(coverage["primera_fecha"] or "No disponible"))
     ultima = html.escape(str(coverage["ultima_fecha"] or "No disponible"))
+    cg_last_success = html.escape(cg_last_success or "No disponible")
+    cg_last_failure = html.escape(cg_last_failure or "No disponible")
+    cg_next = html.escape(cg_next or "No disponible")
+    cg_ref = html.escape(cg_ref or "No disponible")
+    cg_403 = html.escape(cg_403 or "0")
+    transporte = html.escape(str(acceso.get("transporte_actual") or "requests"))
+    nav_hoy = acceso.get("navegaciones_hoy") or {}
+    nav_fecha = html.escape(str(nav_hoy.get("fecha") or "No disponible"))
+    nav_contador = int(nav_hoy.get("contador") or 0)
+    ultimo_sondeo = html.escape(str(acceso.get("ultimo_sondeo_requests") or "No disponible"))
+    navegador_motivo = html.escape(str(acceso.get("navegador_motivo") or "Disponible"))
+    bloqueado = "Sí" if acceso.get("acceso_bloqueado") else "No"
     log_lines = await asyncio.to_thread(_ultimas_lineas_error, config.LOG_FILE)
     text = (
         "<b>Estado operativo</b>\n"
@@ -1373,6 +1602,15 @@ async def estado(update: Update, context: CallbackContext[Any, Any, Any, Any]) -
         f"{coverage['sin_detalle']} sin detalle · "
         f"{pending['errores']} con error · "
         f"{pending['pendientes']} pendientes\n"
+        f"Congreso: último éxito {cg_last_success}\n"
+        f"Congreso: último fallo {cg_last_failure}\n"
+        f"Transporte activo: {transporte}\n"
+        f"Bloqueos consecutivos: {cg_403}\n"
+        f"Referencia de bloqueo: {cg_ref}\n"
+        f"Navegaciones hoy ({nav_fecha}): {nav_contador}/{config.NAV_MAX_DIA}\n"
+        f"Próximo sondeo requests: {ultimo_sondeo}\n"
+        f"Acceso bloqueado: {bloqueado}\n"
+        f"Brave: {navegador_motivo}\n"
         f"Normas sin enlace al BOE: {without_boe}\n"
         f"Suscriptores: {subscribers} · Seguimientos: {follows}\n"
         "<b>Últimos errores del log</b>\n"

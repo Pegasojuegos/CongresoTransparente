@@ -4,6 +4,13 @@ import pytest
 
 import database
 
+import json
+import hashlib
+import subprocess
+import sys
+from pathlib import Path
+import time
+
 
 @pytest.fixture
 def db_path(tmp_path, monkeypatch):
@@ -38,7 +45,6 @@ def test_calendar_contains_only_real_dates_with_saved_votes(db_path):
                 "es_demo": demo,
             }
         )
-
     days = database.obtener_calendario("202610")
     months = database.obtener_meses_calendario()
 
@@ -268,7 +274,7 @@ def test_migration_is_idempotent_and_preserves_laws_subscribers_meta(tmp_path, m
         ).fetchone()[0] == "2026-01-01"
         assert connection.execute(
             "SELECT valor FROM meta WHERE clave='schema_version'"
-        ).fetchone()[0] == "6"
+        ).fetchone()[0] == "7"
         tables = {
             row[0]
             for row in connection.execute(
@@ -518,6 +524,12 @@ def test_reference_migration_search_and_vote_crosslinks(db_path):
             }
         )
 
+    with sqlite3.connect(db_path) as connection:
+        connection.execute(
+            "UPDATE votaciones SET detalle_estado='ok' "
+            "WHERE legislatura='XV' AND sesion=220"
+        )
+
     norms = database.buscar_normas("rdl42/2026")
     assert len(norms) == 2
     assert {norm["referencia"] for norm in norms} == {"RDL 42/2026"}
@@ -670,6 +682,11 @@ def test_crosslink_falls_back_to_exact_expediente(db_path):
     )
     norm = database.buscar_normas("Iniciativa sin referencia")[0]
     vote = database.buscar_votaciones("Votación sin referencia")[0]
+    with sqlite3.connect(db_path) as connection:
+        connection.execute(
+            "UPDATE votaciones SET detalle_estado='ok' WHERE id=?",
+            (vote["id"],),
+        )
     assert norm["referencia"] is None
     assert vote["referencia"] is None
     assert [row["id"] for row in database.votaciones_de_norma(norm["id"])] == [
@@ -682,3 +699,184 @@ def test_crosslink_falls_back_to_exact_expediente(db_path):
 def test_reference_search_rejects_invalid_limit(db_path, search):
     with pytest.raises(ValueError, match="limit debe ser un entero"):
         search("42/2026", limit=-1)
+
+
+def test_11_migracion_desde_copia_v6_de_prueba(tmp_path, monkeypatch):
+    path = tmp_path / "v6-copy.db"
+    import shutil
+    root = Path(__file__).resolve().parent.parent
+    backups = sorted(root.glob("transparencia.db.*.v6-before-v7.bak"))
+    real = backups[-1] if backups else root / "transparencia.db"
+    if real.exists():
+        shutil.copy2(real, path)
+    monkeypatch.setattr(database, "DB_PATH", path)
+    database.init_db()
+    with sqlite3.connect(path) as connection:
+        assert connection.execute(
+            "SELECT valor FROM meta WHERE clave='schema_version'"
+        ).fetchone()[0] == "7"
+        assert connection.execute(
+            "SELECT COUNT(*) FROM sqlite_master "
+            "WHERE type='table' AND name='diputados_alias'"
+        ).fetchone()[0] == 1
+
+
+def test_11_idempotencia_repetida_y_alias_alias_cuesta(db_path):
+    database.init_db(db_path)
+    database.init_db(db_path)
+    diputado_id = database.resolver_diputado(
+        "Cuesta Rodríguez, María del Socorro", "GP", "XV"
+    )
+    assert diputado_id > 0
+    with sqlite3.connect(db_path) as connection:
+        rows = connection.execute(
+            "SELECT COUNT(*) FROM diputados WHERE nombre_normalizado=?",
+            ("cuesta rodriguez maria del socorro",),
+        ).fetchone()[0]
+        assert rows == 1
+
+
+def test_11_reenlace_retroactivo_de_bajas(db_path):
+    database.cargar_diputados([{
+        "legislatura": "XV",
+        "nombre": "Diputada de Baja, Ana",
+        "nombre_normalizado": "diputada de baja ana",
+        "estado": "baja",
+        "fecha_baja": "06/10/2026",
+    }])
+    database.guardar_votacion({
+        "legislatura": "XV", "sesion": 195, "numero_votacion": 1,
+        "fecha": "2026-09-09", "si": 1, "no": 0,
+        "abstenciones": 0, "no_votan": 0,
+    })
+    vote = database.obtener_votacion("XV", 195, 1)
+    database.guardar_detalle_votacion(vote["id"], {
+        "totales": {"presentes": 1, "si": 1, "no": 0, "abstenciones": 0, "no_votan": 0},
+        "grupos": [{"grupo": "GP", "si": 1, "no": 0, "abstenciones": 0, "no_votan": 0, "total": 1}],
+        "diputados": [{"diputado_nombre": "Diputada de Baja, Ana", "grupo": "GP", "sentido": "si"}],
+    })
+    deputy = database.buscar_diputados("Diputada de Baja", 20, "XV")[0]
+    assert database.voto_de_diputado_en_votacion(deputy["id"], vote["id"])["sentido"] == "si"
+
+
+def test_11_cuesta_no_se_fusiona(db_path):
+    long_id = database.resolver_diputado("Cuesta Rodríguez, María del Socorro", "GP", "XV")
+    short_id = database.resolver_diputado("Cuesta Rodríguez, María", "GP", "XV")
+    assert long_id != short_id
+    with sqlite3.connect(db_path) as connection:
+        assert connection.execute(
+            "SELECT revision FROM diputados WHERE id=?", (long_id,)
+        ).fetchone()[0] == "por_revisar"
+
+
+def test_11_telematico_asiento_menos_uno_y_pdf(db_path):
+    database.guardar_votacion({
+        "legislatura": "XV", "sesion": 195, "numero_votacion": 1,
+        "fecha": "2026-09-09", "si": 1, "no": 0,
+        "abstenciones": 0, "no_votan": 0,
+    })
+    vote = database.obtener_votacion("XV", 195, 1)
+    database.guardar_detalle_votacion(vote["id"], {
+        "totales": {"presentes": 1, "si": 1, "no": 0, "abstenciones": 0, "no_votan": 0},
+        "grupos": [{"grupo": "GP", "si": 1, "no": 0, "abstenciones": 0, "no_votan": 0, "total": 1}],
+        "diputados": [{"diputado_nombre": "Diputado Telemático", "grupo": "GP", "sentido": "si", "telematico": True, "asiento": "-1"}],
+    })
+    with sqlite3.connect(db_path) as connection:
+        row = connection.execute(
+            "SELECT telematico,telematico_origen,asiento_fuente FROM votos_diputado WHERE votacion_id=?",
+            (vote["id"],),
+        ).fetchone()
+        assert row == (1, "pdf", "-1")
+
+
+def test_11_telematico_sin_pdf_no_muestra_origen_pdf(db_path):
+    database.guardar_votacion({
+        "legislatura": "XV", "sesion": 196, "numero_votacion": 1,
+        "fecha": "2026-09-10", "si": 1, "no": 0,
+        "abstenciones": 0, "no_votan": 0,
+    })
+    vote = database.obtener_votacion("XV", 196, 1)
+    database.guardar_detalle_votacion(vote["id"], {
+        "totales": {"presentes": 1, "si": 1, "no": 0, "abstenciones": 0, "no_votan": 0},
+        "grupos": [{"grupo": "GP", "si": 1, "no": 0, "abstenciones": 0, "no_votan": 0, "total": 1}],
+        "diputados": [{"diputado_nombre": "Diputado Sin PDF", "grupo": "GP", "sentido": "si", "asiento": "-1"}],
+    })
+    with sqlite3.connect(db_path) as connection:
+        row = connection.execute(
+            "SELECT telematico,telematico_origen,asiento_fuente FROM votos_diputado WHERE votacion_id=?",
+            (vote["id"],),
+        ).fetchone()
+        assert row == (1, "asiento_-1", "-1")
+
+
+def test_11_consultas_navegacion_sin_detalle_sin_votos(db_path):
+    database.guardar_votacion({
+        "legislatura": "XV", "sesion": 203, "numero_votacion": 2,
+        "fecha": "2026-10-02", "titulo": "Votación sin detalle",
+    })
+    vote = database.obtener_votacion("XV", 203, 2)
+    assert database.votos_de_diputado(999999) == []
+    assert database.contar_votos_de_diputado(999999) == 0
+    assert database.resumen_votos_diputado(999999) == {}
+    assert database.voto_de_diputado_en_votacion(999999, vote["id"]) is None
+    assert database.obtener_grupos_votacion(vote["id"]) == []
+    assert database.votaciones_de_sesion("XV", 203)[0]["id"] == vote["id"]
+    assert database.normas_de_votacion(vote["id"]) == []
+
+
+def test_11_consultas_navegacion_todas_y_paginacion(db_path):
+    database.guardar_votacion({
+        "legislatura": "XV", "sesion": 195, "numero_votacion": 1,
+        "fecha": "2026-09-09", "si": 1, "no": 0,
+        "abstenciones": 0, "no_votan": 0,
+    })
+    vote = database.obtener_votacion("XV", 195, 1)
+    database.guardar_detalle_votacion(vote["id"], {
+        "totales": {"presentes": 1, "si": 1, "no": 0, "abstenciones": 0, "no_votan": 0},
+        "grupos": [{"grupo": "GP", "si": 1, "no": 0, "abstenciones": 0, "no_votan": 0, "total": 1}],
+        "diputados": [{"diputado_nombre": "Diputado Navegable", "grupo": "GP", "sentido": "si"}],
+    })
+    deputy = database.buscar_diputados("Diputado Navegable", 20, "XV")[0]
+    group = database.obtener_grupos_votacion(vote["id"])[0]
+    assert database.votos_de_diputado(deputy["id"], limit=1, offset=0)
+    assert database.contar_votos_de_diputado(deputy["id"]) == 1
+    assert database.resumen_votos_diputado(deputy["id"])["si"] == 1
+    assert database.voto_de_diputado_en_votacion(deputy["id"], vote["id"])
+    assert database.diputados_de_grupo_en_votacion(vote["id"], group["grupo_id"], limit=1, offset=0)
+    assert database.contar_diputados_de_grupo_en_votacion(vote["id"], group["grupo_id"]) == 1
+    assert database.votaciones_de_sesion("XV", 195)
+    assert database.votacion_anterior_siguiente(vote["id"])["anterior"] is None
+    assert database.buscar_diputados("Diputado", 1, "XV", 0)
+
+
+def test_11_rendimiento_sintetico_500k_explain_bajo_50ms(tmp_path):
+    path = tmp_path / "perf.db"
+    connection = sqlite3.connect(path)
+    connection.executescript("""
+        CREATE TABLE votos_diputado (
+            votacion_id INTEGER, diputado_id INTEGER, grupo_id INTEGER,
+            sentido TEXT, PRIMARY KEY(votacion_id,diputado_id)
+        );
+        CREATE INDEX idx_vd_dip_vot ON votos_diputado(diputado_id,votacion_id);
+        CREATE INDEX idx_vd_vot_grp_sen ON votos_diputado(votacion_id,grupo_id,sentido);
+    """)
+    connection.executemany(
+        "INSERT INTO votos_diputado VALUES(?,?,?,?)",
+        ((index % 130, index, index % 9, ("si", "no", "abstencion", "no_vota")[index % 4])
+         for index in range(500_000)),
+    )
+    connection.commit()
+    plan = connection.execute(
+        "EXPLAIN QUERY PLAN SELECT * FROM votos_diputado "
+        "WHERE diputado_id=? ORDER BY votacion_id LIMIT 20",
+        (42,),
+    ).fetchall()
+    assert any("idx_vd_dip_vot" in str(row) for row in plan)
+    started = time.perf_counter()
+    connection.execute(
+        "SELECT * FROM votos_diputado WHERE diputado_id=? "
+        "ORDER BY votacion_id LIMIT 20", (42,)
+    ).fetchall()
+    elapsed_ms = (time.perf_counter() - started) * 1000
+    assert elapsed_ms < 50
+    connection.close()

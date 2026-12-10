@@ -76,7 +76,7 @@ def test_normalizar_busqueda(query, expected):
             "Tramitar como proyecto de ley",
         ),
         ("VIII. Debates de totalidad de iniciativas legislativas.", "Enmienda a la totalidad"),
-        ("III. Proposiciones no de Ley. · Votación separada por puntos.", "Votación"),
+        ("III. Proposiciones no de Ley. · Votación separada por puntos.", "Proposición no de ley"),
         ("CONVALIDACIÓN O DEROGACIÓN DE REALES DECRETOS-LEYES", "Convalidación"),
     ],
 )

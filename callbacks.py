@@ -35,6 +35,14 @@ _CALLBACK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("vote_deputies", re.compile(r"v:dip:(\d+):(\d+):(s|n|a|x):(\d+)")),
     ("deputy_item", re.compile(r"d:item:(\d+)")),
     ("deputy_votes", re.compile(r"d:votes:(\d+):(\d+)")),
+    ("deputy_filter", re.compile(r"d:f:(\d+):(s|n|a|x|t):(\d+)")),
+    ("deputy_vote", re.compile(r"v:dv:(\d+):(\d+):(s|n|a|x|t):(\d+)")),
+    ("deputy_vote_groups", re.compile(r"v:dg:(\d+):(\d+):(s|n|a|x|t):(\d+)")),
+    ("deputy_group", re.compile(r"v:gb:(\d+):(\d+):(\d+):(s|n|a|x):(\d+)")),
+    ("group_deputies", re.compile(r"v:dl:(\d+):(\d+):(\d+):(s|n|a|x):(\d+)")),
+    ("group_deputy", re.compile(r"d:g:(\d+):(\d+):(\d+):(s|n|a|x):(\d+)")),
+    ("norma_vote", re.compile(r"v:n:(\d+):(\d+)")),
+    ("norma_other_votes", re.compile(r"v:no:(\d+):(\d+):(\d+)")),
     ("date_months", re.compile(r"d:months:(\d+)")),
     ("calendar", re.compile(r"d:cal:(\d{6})")),
     ("calendar_day", re.compile(r"d:day:(\d{8})")),
@@ -79,6 +87,14 @@ def codificar_callback(action: str, *args: object) -> str:
         "vote_deputies": "v:dip:{vote_id}:{group_index}:{sense}:{page}",
         "deputy_item": "d:item:{deputy_id}",
         "deputy_votes": "d:votes:{deputy_id}:{page}",
+        "deputy_filter": "d:f:{deputy_id}:{sense}:{page}",
+        "deputy_vote": "v:dv:{vote_id}:{deputy_id}:{sense}:{page}",
+        "deputy_vote_groups": "v:dg:{vote_id}:{deputy_id}:{sense}:{page}",
+        "deputy_group": "v:gb:{vote_id}:{group_index}:{deputy_id}:{sense}:{page}",
+        "group_deputies": "v:dl:{vote_id}:{group_index}:{deputy_id}:{sense}:{page}",
+        "group_deputy": "d:g:{deputy_id}:{vote_id}:{group_index}:{sense}:{page}",
+        "norma_vote": "v:n:{vote_id}:{law_id}",
+        "norma_other_votes": "v:no:{vote_id}:{law_id}:{deputy_id}",
         "date_months": "d:months:{page}",
         "calendar": "d:cal:{month}",
         "calendar_day": "d:day:{day}",
@@ -117,7 +133,10 @@ def codificar_callback(action: str, *args: object) -> str:
         0 <= int(values["page"]) <= _MAX_CALLBACK_PAGE
     ):
         raise ValueError("Página de callback no válida")
-    if action in {"vote_deputies", "deputy_votes"} and not (
+    if action in {
+        "vote_deputies", "deputy_votes", "deputy_filter", "deputy_vote",
+        "deputy_vote_groups", "deputy_group", "group_deputies", "group_deputy",
+    } and not (
         0 <= int(values["page"]) <= _MAX_CALLBACK_PAGE
     ):
         raise ValueError("Página de callback no válida")
@@ -154,7 +173,10 @@ def decodificar_callback(payload: str | None) -> CallbackData | None:
                     0 <= int(values[-1]) <= _MAX_CALLBACK_PAGE
                 ):
                     return None
-                if action in {"vote_deputies", "deputy_votes"} and not (
+                if action in {
+                    "vote_deputies", "deputy_votes", "deputy_filter", "deputy_vote",
+                    "deputy_vote_groups", "deputy_group", "group_deputies", "group_deputy",
+                } and not (
                     0 <= int(values[-1]) <= _MAX_CALLBACK_PAGE
                 ):
                     return None

@@ -92,7 +92,7 @@ def test_unrecognized_voting_markup_warns_and_returns_empty(caplog):
     assert "Estructura HTML de votaciones no reconocida" in caplog.text
 
 
-def test_failed_network_request_returns_empty(monkeypatch):
+def test_failed_network_request_returns_empty(monkeypatch, tmp_path):
     def fail_get(*args, **kwargs):
         raise requests.ConnectionError("network unavailable")
 
@@ -100,6 +100,7 @@ def test_failed_network_request_returns_empty(monkeypatch):
     monkeypatch.setattr(scraper, "_ROBOTS_BY_HOST", {})
     monkeypatch.setattr(scraper, "_LAST_REQUEST_BY_HOST", {})
     monkeypatch.setattr(requests.Session, "get", fail_get)
+    scraper.acceso_congreso._GESTOR.cache_dir = tmp_path
 
     assert scraper.obtener_votaciones() == []
 
@@ -391,3 +392,80 @@ def test_nominal_validation_checks_presentes_against_sense_totals():
     )
     assert reason is not None
     assert "presentes" in reason
+
+
+def test_11_simulado_403_padron_no_reintenta_y_usa_cache(monkeypatch):
+    class Denied:
+        def __init__(self):
+            self.status_code = 403
+            self.ok = False
+            self.text = ""
+
+        def raise_for_status(self):
+            raise scraper.requests.HTTPError("403")
+
+    class Session:
+        def get(self, *args, **kwargs):
+            return Denied()
+
+    monkeypatch.setattr(scraper, "_session", lambda: Session())
+    monkeypatch.setattr(scraper, "_ROBOTS_BY_HOST", {})
+    monkeypatch.setattr(scraper, "_LAST_REQUEST_BY_HOST", {})
+    assert scraper._request("https://www.congreso.es/es/opendata/diputados") is None
+
+
+def test_403_en_robots_registra_bloqueo_sin_cambiar_identidad(monkeypatch):
+    class Response:
+        status_code = 403
+        ok = False
+        text = "Access Denied. Reference #18.1.1"
+        headers = {"X-Akamai-Reference": "18.1.1"}
+
+    class Session:
+        def get(self, *args, **kwargs):
+            return Response()
+
+    monkeypatch.setattr(scraper, "_session", lambda: Session())
+    monkeypatch.setattr(scraper, "_ROBOTS_BY_HOST", {})
+    monkeypatch.setattr(scraper, "_LAST_REQUEST_BY_HOST", {})
+    scraper.reset_congreso_status()
+    assert scraper._request("https://www.congreso.es/es/opendata/votaciones") is None
+    status = scraper.obtener_estado_acceso_congreso()
+    assert status["bloqueado"] is True
+    assert status["codigo"] == 403
+    assert status["referencia"]
+
+
+def test_403_en_pagina_registra_referencia(monkeypatch):
+    class RobotsResponse:
+        status_code = 200
+        ok = True
+        text = "User-agent: *\nAllow: /"
+        headers = {}
+
+    class PageResponse:
+        status_code = 403
+        ok = False
+        text = "Access Denied. Reference #18.2.2"
+        headers = {}
+
+        def raise_for_status(self):
+            raise scraper.requests.HTTPError("403")
+
+    class Session:
+        def __init__(self):
+            self.calls = 0
+
+        def get(self, *args, **kwargs):
+            self.calls += 1
+            return RobotsResponse() if self.calls == 1 else PageResponse()
+
+    session = Session()
+    monkeypatch.setattr(scraper, "_session", lambda: session)
+    monkeypatch.setattr(scraper, "_ROBOTS_BY_HOST", {})
+    monkeypatch.setattr(scraper, "_LAST_REQUEST_BY_HOST", {})
+    scraper.reset_congreso_status()
+    assert scraper._request("https://www.congreso.es/es/opendata/votaciones") is None
+    status = scraper.obtener_estado_acceso_congreso()
+    assert status["codigo"] == 403
+    assert "Reference #" in (status["referencia"] or "")

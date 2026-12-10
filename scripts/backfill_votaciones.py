@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 
 import database
 import scraper
+import acceso_congreso
 
 LOGGER = logging.getLogger("backfill_votaciones")
 running = True
@@ -55,6 +56,7 @@ def main() -> None:
     parser.add_argument("--legislatura", default="XV")
     parser.add_argument("--max-detalles", type=int, default=30)
     parser.add_argument("--solo-leyes", action="store_true")
+    parser.add_argument("--presupuesto", type=int, help="Máximo de navegaciones del ciclo")
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -65,6 +67,10 @@ def main() -> None:
         parser.error("--max-detalles no puede ser negativo.")
     if not args.legislatura.strip():
         parser.error("--legislatura no puede estar vacía.")
+    if args.presupuesto is not None:
+        if args.presupuesto < 0:
+            parser.error("--presupuesto no puede ser negativo.")
+        acceso_congreso._GESTOR._presupuesto_ciclo = args.presupuesto
     signal.signal(signal.SIGINT, stop_handler)
     database.init_db()
 
@@ -89,6 +95,13 @@ def main() -> None:
     running = True
 
     while current <= hasta and running:
+        estado = acceso_congreso.estado_acceso()
+        if estado.get("acceso_bloqueado"):
+            LOGGER.info("Acceso bloqueado; el backfill se aplaza hasta intervención manual")
+            break
+        if acceso_congreso._GESTOR._gastas_ciclo >= acceso_congreso._GESTOR._presupuesto_ciclo:
+            LOGGER.info("Presupuesto agotado; reanudar el siguiente periodo permitido")
+            break
         LOGGER.info("Consultando %s (%s–%s)", current.isoformat(), desde, hasta)
         try:
             records = scraper.obtener_votaciones_fecha(

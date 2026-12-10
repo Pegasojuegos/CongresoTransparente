@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 
 import config
 import database
+import subprocess
 
 LOGGER = logging.getLogger("auditoria")
 
@@ -90,6 +91,13 @@ def main() -> None:
     LOGGER.info("Duplicados: leyes=%s, votaciones=%s", duplicate_laws, duplicate_votes)
     LOGGER.info("Cobertura del cruce BOE: %s/%s", boe_covered, law_count)
     LOGGER.info("Suscriptores conservados: %s", subscribers)
+    verifier = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "verificar_integridad.py")],
+        cwd=ROOT,
+        check=False,
+    )
+    if verifier.returncode != 0:
+        raise SystemExit(verifier.returncode)
 
 
 if __name__ == "__main__":

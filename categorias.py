@@ -7,6 +7,12 @@ TIPOS_VOTACION: tuple[tuple[str, str], ...] = (
     ("tramitacion como proyecto de ley", "Tramitar como proyecto de ley"),
     ("convalidacion o derogacion de reales decretos-leyes", "Convalidación"),
     ("debates de totalidad", "Enmienda a la totalidad"),
+    ("dictamen", "Dictamen"),
+    ("mociones consecuencia de interpelaciones urgentes", "Moción"),
+    ("mocion", "Moción"),
+    ("proposiciones no de ley", "Proposición no de ley"),
+    ("proposicion no de ley", "Proposición no de ley"),
+    ("declaracion", "Declaración"),
 )
 
 CATEGORIAS_NORMA: tuple[tuple[str, str], ...] = (

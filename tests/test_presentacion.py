@@ -144,6 +144,34 @@ def _screens():
     }
 
 
+def test_vote_context_reuses_base_screen_and_adds_deputy_line():
+    context = {
+        "diputado": {
+            "id": 7,
+            "nombre": "Boada Danés, Júlia",
+            "grupo": "Grupo Parlamentario Plurinacional SUMAR",
+        },
+        "sentido": "si",
+        "sense_code": "s",
+        "page": 1,
+    }
+    base = presentacion.ficha_votacion(VOTE, UPDATED)
+    contextual = presentacion.ficha_votacion(
+        VOTE, UPDATED, contexto=context
+    )
+    assert "Voto de Boada Danés, Júlia" in contextual
+    for block in (
+        "<b>", "Aprobada", "Sí 172", "Datos del Congreso",
+    ):
+        assert block in base
+        assert block in contextual
+    markup = teclados.ficha_votacion(VOTE, contexto=context)
+    labels = [button.text for row in markup.inline_keyboard for button in row]
+    assert "🙋 Ver ficha" in labels
+    assert "👥 Su grupo en esta votación" in labels
+    assert any("Volver a la lista de Boada" in label for label in labels)
+
+
 def test_title_trimming_and_locale_independent_dates():
     title = "palabra " * 25
     trimmed = presentacion.recortar_titulo(title, 40)
@@ -266,10 +294,10 @@ def test_deputy_profile_paginates_ten_nominal_votes_without_comparison():
         cobertura={"primera_fecha": "2026-09-09", "total": 13},
     )
     assert "&lt;oficial&gt;" in first
-    assert "Detalle nominal disponible desde 9 sep 2026 para 13 votaciones." in first
+    assert "Votaciones con detalle: 13" in first
     assert "Página 1 de 2" in first
     assert "Página 2 de 2" in second
-    assert "01/10/26 · RDL 42/2026 · Sí" in first
+    assert "1. 01/10/26 · Votación · RDL 42/2026 — Sí" in first
     assert "10/10/26" not in first
     assert "10/10/26" in second
     assert all(
@@ -392,6 +420,12 @@ def test_callbacks_encode_decode_within_telegram_limit():
         ("vote_deputies", (45, 3, "s", 0), "v:dip:45:3:s:0"),
         ("deputy_item", (7,), "d:item:7"),
         ("deputy_votes", (7, 1), "d:votes:7:1"),
+        ("deputy_filter", (7, "s", 2), "d:f:7:s:2"),
+        ("deputy_vote", (45, 7, "s", 2), "v:dv:45:7:s:2"),
+        ("deputy_vote_groups", (45, 7, "s", 2), "v:dg:45:7:s:2"),
+        ("group_deputies", (45, 3, 7, "s", 2), "v:dl:45:3:7:s:2"),
+        ("group_deputy", (7, 45, 3, "s", 2), "d:g:7:45:3:s:2"),
+        ("norma_vote", (45, 123), "v:n:45:123"),
         ("date_months", (1,), "d:months:1"),
         ("calendar", ("202609",), "d:cal:202609"),
         ("calendar_day", ("20260909",), "d:day:20260909"),
@@ -434,7 +468,6 @@ def test_all_keyboard_callbacks_fit_telegram_limit():
         teclados.lista_votaciones([], volver="date_months", volver_args=(0,),
                                   volver_label="📅 Elegir otra fecha"),
         teclados.ficha_votacion(VOTE),
-        teclados.ficha_diputado(7, 10, 0),
         teclados.resultados_busqueda([LAW], [VOTE], [{"id": 7, "nombre": "Diputado"}]),
         teclados.grupos(15, GROUPS),
         teclados.diputados_grupo(15, 0, ["s"], pagina=0, paginas=2),
@@ -475,7 +508,6 @@ def test_all_non_home_screens_have_back_and_home_and_calendar_only_shows_data():
         teclados.ficha_norma(LAW),
         teclados.lista_votaciones([VOTE]),
         teclados.ficha_votacion(VOTE),
-        teclados.ficha_diputado(7, 10, 0),
         teclados.con_glosario("sources"),
         teclados.grupos(15, GROUPS),
         teclados.diputados_grupo(15, 0, ["s"]),

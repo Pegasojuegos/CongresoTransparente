@@ -31,6 +31,50 @@ from decision import (
 
 LOGGER = logging.getLogger(__name__)
 BASELINE_META_KEY = "primera_actualizacion_completada"
+CONGRESO_LAST_SUCCESS = "congreso_ultimo_exito"
+CONGRESO_LAST_FAILURE = "congreso_ultimo_fallo"
+CONGRESO_CONSECUTIVE_403 = "congreso_403_consecutivos"
+CONGRESO_NEXT_RETRY = "congreso_proximo_reintento"
+CONGRESO_BLOCK_REFERENCE = "congreso_bloqueo_referencia"
+
+
+def _backoff_seconds(consecutive_403: int) -> int:
+    if consecutive_403 <= 1:
+        return 3600
+    if consecutive_403 == 2:
+        return 10800
+    if consecutive_403 == 3:
+        return 21600
+    return 86400
+
+
+def registrar_bloqueo_congreso(codigo: int, referencia: str | None) -> bool:
+    """Persist a Congreso 403/429 and log once for each blocked cycle."""
+    now = datetime.now(timezone.utc)
+    previous = int(database.get_meta(CONGRESO_CONSECUTIVE_403) or "0")
+    consecutive = previous + 1 if codigo == 403 else previous
+    seconds = _backoff_seconds(max(consecutive, 1))
+    next_retry = now + timedelta(seconds=seconds)
+    database.set_meta(CONGRESO_LAST_FAILURE, now.isoformat(timespec="seconds"))
+    database.set_meta(CONGRESO_CONSECUTIVE_403, str(consecutive))
+    database.set_meta(CONGRESO_NEXT_RETRY, next_retry.isoformat(timespec="seconds"))
+    if referencia:
+        database.set_meta(CONGRESO_BLOCK_REFERENCE, referencia)
+    LOGGER.warning(
+        "Bloqueo del Congreso HTTP %s; próximo reintento en %s segundos",
+        codigo,
+        seconds,
+    )
+    return True
+
+
+def registrar_exito_congreso() -> None:
+    now = datetime.now(timezone.utc)
+    next_retry = now + timedelta(hours=1)
+    database.set_meta(CONGRESO_LAST_SUCCESS, now.isoformat(timespec="seconds"))
+    database.set_meta(CONGRESO_CONSECUTIVE_403, "0")
+    database.set_meta(CONGRESO_NEXT_RETRY, next_retry.isoformat(timespec="seconds"))
+    database.set_meta(CONGRESO_BLOCK_REFERENCE, "")
 
 
 def _new_laws(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -439,13 +483,30 @@ async def _notify_boe_publications(
 
 async def actualizar_datos(bot: Bot) -> bool:
     """Fetch once, persist available sources, and notify only post-baseline changes."""
+    next_retry = await asyncio.to_thread(database.get_meta, CONGRESO_NEXT_RETRY)
+    if next_retry:
+        try:
+            retry_at = datetime.fromisoformat(next_retry.replace("Z", "+00:00"))
+            if retry_at.tzinfo is not None:
+                retry_at = retry_at.astimezone(timezone.utc)
+            if datetime.now(timezone.utc) < retry_at:
+                return False
+        except ValueError:
+            LOGGER.warning("Timestamp de próximo reintento no válido; se omite el ciclo")
+            return False
     try:
         result = await asyncio.to_thread(scraper.obtener_noticias_o_leyes)
     except (requests.RequestException, ValueError, OSError):
         LOGGER.exception("No se pudieron consultar las fuentes; se mantienen los datos guardados")
-        published = await _update_boe_links()
-        if await asyncio.to_thread(database.get_meta, BASELINE_META_KEY):
-            await _notify_boe_publications(bot, published)
+        return False
+
+    acceso = result.get("acceso") or {}
+    if acceso.get("bloqueado"):
+        await asyncio.to_thread(
+            registrar_bloqueo_congreso,
+            int(acceso.get("codigo") or 403),
+            acceso.get("referencia"),
+        )
         return False
 
     laws = result.get("leyes") or []
@@ -493,6 +554,8 @@ async def actualizar_datos(bot: Bot) -> bool:
     except (OSError, ValueError, sqlite3.Error):
         LOGGER.exception("No se pudieron guardar los registros recibidos")
         return False
+
+    await asyncio.to_thread(registrar_exito_congreso)
 
     published = await _update_boe_links()
     for law in new_laws:

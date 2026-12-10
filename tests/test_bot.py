@@ -501,9 +501,9 @@ def test_deputy_profile_callback_paginates_latest_ten_votes(monkeypatch):
 
     message = FakeMessage()
     _click("d:item:7", message)
-    assert "01/10/26 · RDL 1/2026 · Sí" in message.text
+    assert "1. 01/10/26 · Votación · RDL 1/2026 — Sí" in message.text
     _click(_button_data(message.reply_markup, "Siguiente ▶"), message)
-    assert "10/10/26 · RDL 10/2026 · Sí" in message.text
+    assert "10. 10/10/26 · Votación · RDL 10/2026 — Sí" in message.text
     assert "Página 2 de 2" in message.text
 
 
