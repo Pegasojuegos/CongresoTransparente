@@ -108,6 +108,33 @@ NAV_VENTANA_FIN = int(_positive_number("NAV_VENTANA_FIN", "22", int))
 NAV_IDLE_CIERRE_MIN = int(_positive_number("NAV_IDLE_CIERRE_MIN", "10", int))
 SONDEO_REQUESTS_HORAS = int(_positive_number("SONDEO_REQUESTS_HORAS", "24", int))
 
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:8b").strip()
+OLLAMA_NUM_CTX = int(_positive_number("OLLAMA_NUM_CTX", "40960", int))
+OLLAMA_TEMPERATURE = float(os.getenv("OLLAMA_TEMPERATURE", "0.1"))
+if not 0 <= OLLAMA_TEMPERATURE <= 2:
+    raise ValueError("OLLAMA_TEMPERATURE debe estar entre 0 y 2.")
+OLLAMA_SEED = int(os.getenv("OLLAMA_SEED", "42"))
+OLLAMA_TIMEOUT = float(_positive_number("OLLAMA_TIMEOUT", "300", float))
+OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "5m").strip()
+OLLAMA_THINK = _boolean("OLLAMA_THINK", "0")
+
+RESUMEN_ACTIVO = _boolean("RESUMEN_ACTIVO", "0")
+RESUMEN_CONCURRENCIA = int(
+    _positive_number("RESUMEN_CONCURRENCIA", "1", int)
+)
+RESUMEN_COLA_MAX = int(_positive_number("RESUMEN_COLA_MAX", "10", int))
+RESUMEN_MAX_POR_CHAT_HORA = int(
+    _positive_number("RESUMEN_MAX_POR_CHAT_HORA", "5", int)
+)
+RESUMEN_MAX_LLAMADAS = int(_positive_number("RESUMEN_MAX_LLAMADAS", "6", int))
+RESUMEN_MAX_SEGUNDOS = float(
+    _positive_number("RESUMEN_MAX_SEGUNDOS", "300", float)
+)
+RESUMEN_MAX_SEGUNDOS_PETICION = float(
+    _positive_number("RESUMEN_MAX_SEGUNDOS_PETICION", "120", float)
+)
+
 _level = getattr(logging, LOG_LEVEL, None)
 if not isinstance(_level, int):
     raise ValueError(f"LOG_LEVEL no es válido: {LOG_LEVEL!r}. Usa DEBUG, INFO, WARNING, ERROR o CRITICAL.")

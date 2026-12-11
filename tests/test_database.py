@@ -274,7 +274,7 @@ def test_migration_is_idempotent_and_preserves_laws_subscribers_meta(tmp_path, m
         ).fetchone()[0] == "2026-01-01"
         assert connection.execute(
             "SELECT valor FROM meta WHERE clave='schema_version'"
-        ).fetchone()[0] == "7"
+        ).fetchone()[0] == "8"
         tables = {
             row[0]
             for row in connection.execute(
@@ -714,7 +714,7 @@ def test_11_migracion_desde_copia_v6_de_prueba(tmp_path, monkeypatch):
     with sqlite3.connect(path) as connection:
         assert connection.execute(
             "SELECT valor FROM meta WHERE clave='schema_version'"
-        ).fetchone()[0] == "7"
+        ).fetchone()[0] == "8"
         assert connection.execute(
             "SELECT COUNT(*) FROM sqlite_master "
             "WHERE type='table' AND name='diputados_alias'"

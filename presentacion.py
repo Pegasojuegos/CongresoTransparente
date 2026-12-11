@@ -6,6 +6,7 @@ from datetime import date, datetime
 import html
 import re
 from typing import Any, Mapping, Sequence
+from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 from categorias import etiqueta_resultado, explicacion_tipo, tipo_votacion
@@ -618,6 +619,90 @@ def ficha_norma(
     if notice := _demo_notice(norma):
         lines.append(notice)
     return _screen(lines, actualizado)
+
+
+def explicacion_minima_boe(
+    norma: Mapping[str, Any],
+    document: Any,
+    *,
+    preparando: bool = False,
+) -> str:
+    """Render factual BOE metadata when an automatic explanation is unavailable."""
+    reference = _plain(norma.get("referencia"), "")
+    title = _plain(norma.get("titulo"), "Título no disponible")
+    heading = f"<b>{_esc(reference)}</b> · Explicación breve" if reference else (
+        "<b>Explicación breve</b>"
+    )
+    lines = [heading, "<i>Función experimental</i>"]
+    if preparando:
+        lines.append("La explicación de esta norma se está preparando.")
+    if rango := _plain(getattr(document, "rango", None), ""):
+        lines.append(f"Rango: {_esc(rango)}")
+    if department := _plain(getattr(document, "departamento", None), ""):
+        lines.append(f"Departamento: {_esc(department)}")
+    published = _plain(getattr(document, "fecha_publicacion", None), "")
+    if published:
+        lines.append(f"Publicado el {_esc(formatear_fecha(published))}")
+    subjects = list(getattr(document, "materias", ()) or ())
+    if subjects:
+        subject_text = ", ".join(_plain(item, "") for item in subjects[:8])
+        lines.append(f"Materias: {_esc(recortar_titulo(subject_text, 160))}")
+
+    relations = [
+        item
+        for item in (getattr(document, "referencias", ()) or ())
+        if str(getattr(item, "tipo", "")).upper() in {"MODIFICA", "DEROGA"}
+    ]
+    if relations:
+        relation_text = "; ".join(
+            f"{item.tipo}: {item.texto[:50]}"
+            for item in relations[:3]
+        )
+        lines.append(f"Normas relacionadas: {_esc(recortar_titulo(relation_text, 180))}")
+
+    if clause := getattr(document, "entrada_vigor", None):
+        quote = clause.cita[:220].rstrip()
+        if len(clause.cita) > len(quote):
+            quote += "…"
+        lines.append(f"Entrada en vigor, cita del texto oficial: «{_esc(quote)}»")
+        if clause.fecha_calculada:
+            lines.append(
+                f"Fecha calculada desde la publicación: "
+                f"{_esc(formatear_fecha(clause.fecha_calculada))}"
+            )
+    if excerpt := _plain(getattr(document, "cita_objeto", None), ""):
+        quote = excerpt[:220].rstrip()
+        if len(excerpt) > len(quote):
+            quote += "…"
+        lines.append(f"Extracto del texto oficial: «{_esc(quote)}»")
+
+    url = _plain(norma.get("boe_url"), "")
+    parsed = urlparse(url)
+    if (
+        parsed.scheme == "https"
+        and parsed.hostname in {"www.boe.es", "boe.es"}
+        and parsed.path == "/diario_boe/txt.php"
+    ):
+        lines.append(
+            f'<a href="{html.escape(url, quote=True)}">🔗 BOE (texto oficial)</a>'
+        )
+    else:
+        lines.append(_esc(title, "Título completo no disponible"))
+
+    result = "\n".join(lines)
+    if len(result) > 1500:
+        optional = [
+            "Normas relacionadas: ",
+            "Materias: ",
+        ]
+        for prefix in optional:
+            if len(result) <= 1500:
+                break
+            lines = [line for line in lines if not line.startswith(prefix)]
+            result = "\n".join(lines)
+    if len(result) > 1500:
+        raise ValueError("La explicación mínima del BOE supera 1.500 caracteres.")
+    return result
 
 
 def lista_votaciones(

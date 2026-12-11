@@ -25,17 +25,17 @@
 - `scripts/auditoria.py`: informe básico de integridad; `scripts/backfill_votaciones.py`: carga histórica; `scripts/enlazar_boe.py`: backfill de enlaces BOE. Los scripts de backfill modifican la base indicada.
 
 ## (c) Esquema de la BD vigente
-Base `transparencia.db`; migrada a `meta.schema_version=6` (backup fechado y verificado antes de migrar).
-- `leyes` (194), clave `expediente`, con `referencia`, `categoria`, `boe_url`, `boe_id`, `boe_fecha` y `boe_detectado_en`; `suscriptores` (1), ambas preservadas.
-- `seguimientos` y `avisos_enviados`: vacías tras la migración; restricciones únicas por `(chat_id, norma_id)` y `(chat_id, evento_clave)`.
-- `votaciones` (15), clave única `(legislatura, sesion, numero_votacion)`.
+Base `transparencia.db`; migrada a `meta.schema_version=8` (backup fechado y verificado antes de migrar).
+- `leyes` (194), clave `expediente`, con metadatos BOE; `suscriptores` (1), ambas preservadas.
+- `seguimientos` (2) y `avisos_enviados` (0); restricciones únicas por `(chat_id, norma_id)` y `(chat_id, evento_clave)`.
+- `votaciones` (15), clave única `(legislatura, sesion, numero_votacion)`; `diputados` (413), `votos_diputado` (4.550), `votos_grupo` (117), `grupos` (9), `grupos_alias` (12), `sesiones` (3), `votacion_norma` (4).
 - `votaciones` añade `referencia` y `tipo_votacion`; índices `idx_leyes_referencia` e `idx_votaciones_referencia`.
 - Rango guardado: 2025-09-10–2026-10-02; `detalle_estado`: 13 `ok`, 2 `sin_detalle`, 0 errores.
 - Enlaces separados: `detalle_pdf_url`, `xml_url`, `json_url`, `diario_url`, `zip_url`.
 - Etiquetas: “Detalle de la votación (PDF)”, “Datos XML”, “Datos JSON”, “Diario de Sesiones”, “Datos de la sesión (ZIP)”.
-- `votos_grupo`, `diputados` y `votos_diputado` se mantienen; las consultas nominales solo devuelven filas de votaciones `ok`.
+- Migración v8: `boe_textos` (0), `resumenes_boe` (0), `resumenes_avisos_error` (0); son almacenamiento legado de la tarea 15.
 - Sesión 203: 2 votaciones `sin_detalle`, 0 filas nominales; ZIP contiene solo totales en PNG.
-- `PRAGMA integrity_check=ok`; no hay registros demo en `leyes` ni `votaciones`.
+- `PRAGMA integrity_check=ok`, `foreign_key_check` vacío; no hay registros demo en `leyes` ni `votaciones`.
 
 ## (d) Comandos del bot
 Visibles en el menú de BotFather: `/start`, `/leyes`, `/votaciones`, `/buscar`, `/avisos`, `/seguir`, `/ayuda`, `/glosario`. Buscar, glosario y avisos están disponibles.
@@ -154,7 +154,7 @@ Ocultos del menú, pero operativos por compatibilidad: `/ultimas_leyes`, `/ultim
 - El Diario local de sesión 203 contiene voto nominal en listas por sentido (páginas impresas 56–70); se corrige así la descripción previa de que solo se conoce resultado agregado. No se ha implementado extracción del Diario.
 - La página del 02/10/2026, el XML/PDF individual consultados, el calendario mensual y los ZIP de sesiones 130/195 respondieron HTTP 403; no se continuó consultando. No se confirma el inventario XML, ZIP 130/195, primera fecha de votación XV ni agenda oficial tras 02/10/2026. El backfill anterior sí registró 69 días hasta 09/12/2026 y un solo día con votos.
 - La muestra disponible no alcanza 20 JSON/PDF de fechas distintas: 13 JSON de dos fechas y un PDF nominal. Estimación condicionada: 32,8 KB/JSON, 105,5 KB/PDF (un ejemplar), 350 filas/votación y ~20,5 KB de filas+índice por votación en SQLite.
-- Pendiente de aprobación antes de cualquier cambio: migración idempotente a `schema_version=7`, perfiles provisionales para no enlazados, regla de telemático para `asiento=-1`, y Diario de Sesiones como fuente nominal alternativa. El detalle del esquema y los riesgos están en el informe; la propuesta no se aplicó.
+- La propuesta de migración v7, perfiles provisionales, regla de telemático y Diario de Sesiones estaba pendiente al redactar esta auditoría; después se aplicó la migración v7 y se documentó en la sección (q).
 
 ## (q) Tarea 11 — padrón XV, esquema v7 y reconciliación
 - 2026-12-10: el sumario BOE del 06/10/2026 y BOE-A-2026-20742 confirman el Real Decreto 806/2026, elecciones 29/11/2026 y reunión constitutiva de las Cámaras el 23/12/2026; no se verificaron votaciones posteriores al 02/10/2026.
@@ -206,3 +206,46 @@ Ocultos del menú, pero operativos por compatibilidad: `/ultimas_leyes`, `/ultim
 - Ficha de votación: reutiliza `presentacion.ficha_votacion` y `teclados.ficha_votacion`; el contexto añade voto del diputado y navegación adicional sin duplicar el render base.
 - Grafo: Diputado → filtro/página → votación → Por grupos/grupo/lista 8x2 → otra ficha → volver a lista → volver a votación → volver a la lista original. Norma → votaciones → votación contexto norma → volver a norma. Contextos ausentes vuelven al padre lógico o Inicio con mensaje amable.
 - Clasificación: 0 tipos genéricos `Votación` permanecen en el inventario real actual; se ampliaron dictamen, moción, proposición no de ley, declaración y enmienda.
+
+## (v) Tarea 15 — viabilidad de explicaciones BOE (Entrega 1)
+- Estudio documentado en `docs/viabilidad_resumenes_boe.md`; sin cambios al bot ni a `transparencia.db`.
+- Se verificaron robots y rutas reales del BOE. `xml.php` está prohibido para el User-Agent propio; se usó `txt.php` oficial, permitido, con pausas y caché.
+- Se descargaron 110 HTML; cinco muestras de RDL, Ley y Ley Orgánica están en `tests/fixtures/`.
+- Estructura observada: `.metadatosDoc`, `.analisisDoc`, `#DOdocText`, encabezados `h5.articulo` y párrafos de firma; no se inspeccionó XML.
+- Inventario: 110 textos con preámbulo explícito o estructural; 28 exceden el contexto estimado y 37 el umbral con margen.
+- Ollama 0.40.21: único generador `qwen3:8b` (Q4_K_M, contexto 40.960); JSON estructurado aceptado; prueba larga 4.224/40.960 tokens.
+- Cinco prototipos generados; el verificador mecánico pasó sus campos descriptivos, pero las cinco fechas del modelo fueron incorrectas; usar metadatos BOE para datos objetivos.
+- Riesgos: generación lenta, llamada de texto completo agotó 240 s, fidelidad semántica pendiente y sin modelo alternativo para comparar.
+- Añadido `scripts/probar_ollama.py`; se conserva el cache local bajo `data/cache/boe_textos/`, excluido de Git.
+- No crear esquema ni migración hasta autorización de Entrega 2; hacer y verificar copia fechada antes de modificar la base.
+
+## (w) Tarea 15 — explicaciones BOE (Entrega 2)
+- Se comprobó que no había bot ni backfill escribiendo. Antes de migrar: 194 leyes, 1 suscriptor, 15 votaciones, 4.550 votos nominales y 413 diputados; los cuatro primeros recuentos coinciden con este estado y el diputado adicional frente a 412 es el perfil provisional de Cuesta Rodríguez, anotado en Tarea 11.
+- Antes de migrar: `journal_mode=wal`, `-wal` de 0 bytes y SHA-256 del archivo `35d3f6f5f48b9eddba55cd4cbc06754e28b05453324161956e68d54fa5a83d9e`; checkpoint `(0,0,0)`, integridad correcta.
+- Copia previa vía `Connection.backup`: `backups/transparencia.db.20261210T214100891315Z.bak`; `integrity_check`, recuentos y checksums lógicos verificados antes del cambio.
+- En WAL el hash del archivo no identifica de forma fiable el estado lógico; usar recuentos y SHA-256 por tabla con filas JSON ordenadas. Checksums antes/después iguales: leyes 194 `3f6f8699cc25789abe6a9664e9ed9c4c221e189957238bf01c5059ddd863d2fa`; suscriptores 1 `fefa4af2a6027f28fe17459b9d8be44e513e826ceea4b470351b96ada0229ce8`; votaciones 15 `83f6c09e8c399786c8345d9b9aa55c401e5929a654987ec5051d851e8329835c`; votos nominales 4.550 `efb0a3030e6ad3777dd811974de2ca1684ab17440d7dd7ef77af3a35e1ce9dac`; diputados 413 `d969e5590bdf98c8e073d777acd96346a82202e8f8a585b68f6ff1004a3dc6b7`.
+- Migración idempotente aplicada: `schema_version=8`; tablas `boe_textos`, `resumenes_boe` y `resumenes_avisos_error`. La BD conserva los recuentos y checksums; `integrity_check=ok` y `foreign_key_check` vacío.
+- `robots.txt` del BOE, HTTP 200, hash `e867ee391db6072d8c0b9131a2a77447c60385d9a885eccb248abd0406e51e09`; `txt.php` permitido, `xml.php` prohibido. La API de legislación consolidada está permitida, pero devuelve 404 para el RDL 42/2026 y la LO 4/2026; se mantiene el HTML como fuente general.
+- Las 110 páginas HTML cacheadas se procesaron sin red y sin errores; se extrajeron rango, departamento, fechas, materias, referencias, preámbulo e índice. La API consolidada cubre materias/referencias solo en normas con texto consolidado.
+- La entrada en vigor se cita desde la disposición final y solo se calcula para la frase de día siguiente sin plazo/condición adicional. La disposición con excepción no calcula fecha; tests comprueban que los cinco años erróneos de Entrega 1 se rechazan.
+- Ollama 0.40.21 aceptó `think:false`; `qwen3:8b` Q4_K_M es el único generador instalado. Prueba breve: 40,80 s, 833 tokens de prompt, 176 de salida y 4,34 tokens/s; JSON estructurado válido y sin razonamiento devuelto. En `ollama ps`: 65% CPU / 35% GPU; memoria disponible: 14 GiB.
+- Texto largo de 16.000 caracteres: `prompt_eval_count=4.224/16.384` en 33,60 s, sin truncamiento según el contador. `nomic-embed-text` solo permite embeddings; no se descargaron modelos.
+- Pipeline local implementado: selección por contexto/tiempo, generación estructurada sin campo de vigencia, limpieza de `<think>`, verificación de cifras, fechas, referencias, idioma y forma, regeneración única, rechazo persistente, límites map/reduce y métricas de modelo/contexto/latencia/tokens.
+- La verificación reforzada detecta las cinco fechas/años erróneos de las salidas crudas de Entrega 1; los cinco casos tienen tests. Para la muestra de 110 textos, 90 caben con la estrategia y el límite actual; 20 requieren más de cuatro bloques.
+- Estimación para esas 90 normas: unas 6,5 h, a partir de 125,7 tokens/s de entrada en texto largo y 4,34 tokens/s de generación. No es una garantía: el primer benchmark real por bloques (BOE-A-2026-24700) agotó 300 s sin salida, así que no se completó la comparativa nueva de cinco normas ni se validó el rendimiento por bloques.
+- `presentacion.explicacion_minima_boe` muestra metadatos oficiales, citas cortas y “Función experimental”; no se añadieron callbacks ni cambios al flujo del bot (Entrega 3).
+- Migración, extracción, caché, pipeline, verificador y salida mínima están cubiertos por pruebas; suite completa: 197 pasaron. `scripts/verificar_integridad.py`, `compileall` de módulos de la tarea y `git diff --check` correctos.
+
+## (x) Tarea 15b — explicaciones de títulos (Entrega 1)
+- Auditoría sin cambios en el bot ni en la BD; se usó únicamente Ollama en loopback y títulos ya guardados.
+- Recuento actual: meta 3; leyes 194; votaciones 15; diputados 413; votos nominales 4.550; votos por grupo 117; seguimientos 2; avisos 0; resto: diputados_alias 0, grupos 9, grupos_alias 12, sesiones 3, votacion_norma 4, suscriptores 1, boe_textos 0, resumenes_boe 0, resumenes_avisos_error 0. Integridad correcta.
+- Cobertura: 194/194 títulos de norma únicos (55/267,26/952 caracteres, mínimo/media/máximo); 15/15 títulos de votación almacenados únicos (72/194,8/377).
+- Para votaciones, el JSON oficial expone `informacion.textoExpediente`, que `scraper.py` parsea como `expediente`, pero no se guarda como título; `votaciones.titulo` mezcla orden del día e iniciativa. No existe `titulo_iniciativa`.
+- Hay 13 JSON locales con `textoExpediente`; para los puntos 1–5 el título de iniciativa repetido está en esa caché. Los votos de sesión 203 carecen de JSON y sus títulos incluyen el RDL tras el encabezado. La caché BOE preexistente (110 HTML; 25.918.448 bytes en 235 ficheros) se conserva intacta y no se usó para el modelo.
+- Benchmark `qwen3:8b`, Ollama 0.40.21, 20 títulos por modo, `num_ctx=2048`, `num_predict=200`, `temperature=0,1`, `seed=42`, `keep_alive=30m`: `think=false` frío n=5 mediana/p90 21,41/24,65 s; caliente n=15 10,25/16,48 s; salida 5,97 tokens/s.
+- `think=true`: frío 41,24/44,49 s; caliente 35,48/36,93 s, 5,88 tokens/s; las 20 respuestas agotaron 200 tokens de razonamiento y no entregaron JSON válido. Solo hay otro modelo instalado, `nomic-embed-text` (embeddings).
+- `ollama ps`: 52% CPU/48% GPU, 5,7 GB, contexto 2048; memoria disponible 14.765 MiB. No se descargaron modelos.
+- Prototipo `think=false`: 20 salidas; sin cifras, fechas ni referencias ajenas; una falsa alerta de nombre propio por tilde en “Comisión Mixta”. El léxico de efecto detectó tres títulos para regeneración; RDL 45/2026 siguió fallando tras un reintento y debe rechazarse. Los controles mecánicos no acreditan fidelidad semántica.
+- Hay 202 títulos únicos previstos tras normalizar y guardar títulos de iniciativa con la caché local: estimación caliente ≈38 min (mediana ≈35 min), sin reintentos. La mediana caliente cumple 15 s, pero p90 y frío la superan; petición viable con modelo precalentado, timeout y respaldo, y lote recomendado para cobertura completa.
+- Tarea 15 Entrega 2 sí está aplicada en esquema v8; Entregas 3 y 4 no: faltan callbacks/pantallas/worker y generador/evaluador de títulos. Permanecen `RESUMEN_*`, el flujo de resúmenes de texto y sus scripts/tests; no borrar tablas/caché.
+- Tests ejecutados: 197 pasaron, no 167; esa cifra del encargo no coincide con la suite real ni con la última anotación de `ESTADO.md`. Antes de migrar a v9: volver a comprobar recuentos, `wal_checkpoint(TRUNCATE)` y backup verificado mediante `Connection.backup`.
