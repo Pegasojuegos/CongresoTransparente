@@ -1,3 +1,5 @@
+> **Documento histórico/obsoleto como guía técnica actual.** Para el funcionamiento vigente, consulta [FUNCIONAMIENTO.md](FUNCIONAMIENTO.md).
+
 # Auditoría de extracción nominal y modelo de datos
 
 Comprobación local: 2026-12-10. No se modificaron el código del bot ni `transparencia.db`. SHA-256 de la base al inicio y al cierre: `252f8776f3f848aa0f27643fae975a1581428b5209de033481cf7b49212d78a0`.

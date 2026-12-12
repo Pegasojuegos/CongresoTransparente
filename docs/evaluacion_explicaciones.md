@@ -1103,3 +1103,4 @@
 | 30 | Sin glosario |  |  |  |  |
 
 La evaluación automática solo comprueba restricciones de formato y consistencia superficial. No certifica que la explicación sea fiel, clara o útil; se debe contrastar cada variante con el título.
+> **Evaluación histórica; no equivale a evaluación humana completada.** Para el estado vigente y contexto técnico, consulta [FUNCIONAMIENTO.md](FUNCIONAMIENTO.md).

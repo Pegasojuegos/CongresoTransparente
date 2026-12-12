@@ -567,3 +567,4 @@ El respaldo de #17 dice que, según su título, la votación se refiere a la ini
 - El solapamiento de bigramas se informa sin intervenir en la aceptación. También se comprueba que no se cuentan grupos/leyes/medidas y que no se usan pronombres potencialmente ambiguos.
 
 La estimación con la mediana caliente nueva para ~202 títulos es aproximadamente 25 minutos, antes de reintentos y del arranque; se mantiene generación por lotes como operación recomendada. Los resultados automáticos son mecánicos y no sustituyen la evaluación humana de fidelidad, claridad, neutralidad y utilidad.
+> **Prototipo histórico; no describe por sí solo la versión activa.** Consulta [FUNCIONAMIENTO.md](FUNCIONAMIENTO.md) para versiones y comportamiento actual.

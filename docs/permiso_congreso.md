@@ -9,3 +9,4 @@
 - Fecha de caducidad o revisión:
 
 No incluir nombres, correos, firmas, teléfonos ni otros datos personales en este repositorio.
+> **Plantilla/registro histórico de acceso.** Para la política operativa vigente, consulta [FUNCIONAMIENTO.md](FUNCIONAMIENTO.md).

@@ -52,3 +52,4 @@ al modelo. Revisar la precisión jurídica y la redacción antes de aprobarlas.
 | Proposición de ley | Iniciativa legislativa presentada por un sujeto distinto del Gobierno que tenga legitimación para hacerlo. |
 | Acuerdo de convalidación | Decisión del Congreso de mantener un decreto-ley tras su examen parlamentario. |
 | Registro de jornada | Sistema de anotación de las horas de inicio y finalización de la jornada laboral. |
+> **Borrador histórico, no glosario aprobado ni configuración activa.** Consulta [FUNCIONAMIENTO.md](FUNCIONAMIENTO.md) para el estado y las reglas actuales.

@@ -1,3 +1,5 @@
+> **Documento histórico/obsoleto como guía técnica actual.** Para el funcionamiento vigente, consulta [FUNCIONAMIENTO.md](FUNCIONAMIENTO.md).
+
 # Auditoría inicial — Tarea 1
 
 Fecha de comprobación: 2026-12-09. Se inspeccionaron los archivos locales, `transparencia.db` en modo SQLite de solo lectura y las fuentes oficiales indicadas. El ZIP y las respuestas del BOE se guardaron solo en temporales. No se envió ningún mensaje a Telegram.

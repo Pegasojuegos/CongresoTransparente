@@ -113,3 +113,4 @@ Usa una cuenta de Telegram de prueba y un chat privado. Repite también las comp
 8. Volver a la votación y pulsar `Volver a la lista de <Apellido>`; debe conservar filtro y página exactos.
 9. Pulsar `Otras votaciones de esta norma` si aparece y abrir una votación; volver debe llegar a la norma lógica.
 10. Desde una votación de norma abierta por Ley/Norma, comprobar que `Volver a la norma` devuelve a la ficha de la norma.
+> **Guía de pruebas manuales histórica.** Consulta [FUNCIONAMIENTO.md](FUNCIONAMIENTO.md) para la arquitectura y las pruebas automatizadas vigentes.

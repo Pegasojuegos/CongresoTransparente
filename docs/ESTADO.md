@@ -1,5 +1,7 @@
 # Estado del proyecto CongresoTransparente
 
+> Documentación técnica exhaustiva: [FUNCIONAMIENTO.md](FUNCIONAMIENTO.md). La referencia desarrolla arquitectura, datos, flujos, módulos, operación, decisiones, discrepancias y dudas; este archivo conserva el registro cronológico de estado.
+
 ## (a) Reglas permanentes
 1. No reescribir desde cero; mantener los tests verdes y adaptarlos cuando cambie el diseño.
 2. No inventar estructuras de fuentes ni datos: inspeccionar `sources/` y los datos reales.
@@ -283,3 +285,9 @@ Ocultos del menú, pero operativos por compatibilidad: `/ultimas_leyes`, `/ultim
 - La evaluación pareada local de 30 títulos con/sin glosario está en `docs/evaluacion_explicaciones.md`; cubre decreto-ley, ley, ley orgánica, enmienda, moción, PNL y dictamen, con 27 títulos no usados en el ajuste, 6 previamente rechazados, 7 largos y 6 votaciones. La rúbrica sigue en blanco para evaluación humana.
 - `explicacion-titulos-7` se generó para los 202 títulos únicos generables. El lote final procesó 180 entradas en 2.371,3 s: 136 `ok`, 42 `rechazado` y 2 respaldos directos. Tras corregir falsos positivos de capitalización al inicio de frase (también tras paréntesis), se regeneraron 9 rechazos con copia verificada `backups/transparencia.db.20261211T235830487924Z.explanations.bak`, tomada mediante `Connection.backup` tras `wal_checkpoint(TRUNCATE)` y verificada por recuentos, sumas lógicas e integridad: 7 pasaron a `ok` y 2 siguen rechazados por controles independientes. Resultado final: 163 `ok`, 39 `rechazado`, 0 `error`; una única regla de acusación activada, «múltiples tramas corruptas», que permanece en respaldo permanente.
 - El informe pareado conserva los controles originales de su ejecución del 2026-12-11; la corrección del verificador se aplicó después y se documenta aquí. El glosario aún requiere revisión humana, además de la prueba en móvil y la rúbrica de fidelidad, claridad, neutralidad y utilidad. No se ha borrado ningún módulo, tabla ni caché.
+
+## (xiv) Tarea 16 — documentación técnica exhaustiva
+- Entrada única de navegación: `docs/FUNCIONAMIENTO.md`, con secciones enlazadas en `docs/funcionamiento/`.
+- Se documentaron arquitectura, fuentes, esquema vigente, módulos, explicaciones locales, código legado, scripts, tests, decisiones, operación y guía de continuación.
+- Las discrepancias con la implementación, la documentación histórica y las dudas no resueltas se registran en `docs/funcionamiento/07_operacion_decisiones_y_glosario.md`; no se modificó código funcional ni la BD.
+- Verificador de cobertura: `scripts/verificar_documentacion.py`; prueba de repositorio: `tests/test_documentacion.py`.

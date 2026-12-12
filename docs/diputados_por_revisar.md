@@ -1,3 +1,5 @@
+> **Documento de revisión histórico.** Para la arquitectura y el funcionamiento vigentes, consulta [FUNCIONAMIENTO.md](FUNCIONAMIENTO.md).
+
 # Diputados pendientes de revisión
 
 ## Cuesta Rodríguez, María del Socorro
