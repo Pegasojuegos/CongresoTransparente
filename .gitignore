@@ -222,7 +222,11 @@ transparencia.db-journal
 transparencia.db-shm
 transparencia.db-wal
 transparencia.db*.bak
+*.explanations.lock
 data/
+!data/
+data/*
+!data/glosario_titulos.json
 /data/cache/boe/
 
 # Ruff stuff:

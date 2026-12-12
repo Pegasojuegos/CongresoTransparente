@@ -374,7 +374,12 @@ def test_ollama_client_sends_explicit_context_and_think_false_and_strips_reasoni
             }
         ]
     )
-    client = OllamaClient(session=session, think=False, num_ctx=40960)
+    client = OllamaClient(
+        session=session,
+        model="qwen3:8b",
+        think=False,
+        num_ctx=40960,
+    )
     result = client.generate("Texto oficial")
     request = session.requests[0][1]
     assert request["think"] is False
@@ -735,7 +740,7 @@ def test_database_schema_v8_and_summary_cache_persist(tmp_path, monkeypatch):
     with sqlite3.connect(path) as connection:
         assert connection.execute(
             "SELECT valor FROM meta WHERE clave='schema_version'"
-        ).fetchone()[0] == "8"
+        ).fetchone()[0] == "10"
         for table in (
             "boe_textos",
             "resumenes_boe",

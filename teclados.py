@@ -9,6 +9,7 @@ import html
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import callbacks
+import config
 
 _MONTHS = (
     "ene", "feb", "mar", "abr", "may", "jun",
@@ -119,6 +120,8 @@ def ficha_norma(
             ]
         )
         rows.append([_button("📄 Título completo", "law_full_title", norma["id"])])
+        if config.EXPLICACION_ACTIVO:
+            rows.append([_button("ℹ️ En palabras sencillas", "law_explanation", norma["id"])])
         rows.append([_button("🗳️ Votaciones", "law_votes", norma["id"])])
     links = []
     if button := _url_button(norma.get("fuente_url"), "📄 Documento del Congreso"):
@@ -208,8 +211,11 @@ def aviso_votacion(
     votacion_id: int,
     norma_id: int | None,
     siguiendo: bool,
+    mostrar_explicacion: bool = False,
 ) -> InlineKeyboardMarkup:
     buttons = [_button("🗳️ Ver votación", "vote_item", votacion_id)]
+    if mostrar_explicacion:
+        buttons.append(_button("ℹ️ Explicación", "vote_explanation", votacion_id))
     if norma_id is not None:
         buttons.append(
             _button(
@@ -219,6 +225,18 @@ def aviso_votacion(
             )
         )
     return InlineKeyboardMarkup([buttons])
+
+
+def aviso_explicacion(origen: str) -> InlineKeyboardMarkup:
+    if origen.startswith("l:") and origen[2:].isdecimal():
+        return InlineKeyboardMarkup(
+            [[_button("ℹ️ Explicación", "law_explanation", int(origen[2:]))]]
+        )
+    if origen.startswith("v:") and origen[2:].isdecimal():
+        return InlineKeyboardMarkup(
+            [[_button("ℹ️ Explicación", "vote_explanation", int(origen[2:]))]]
+        )
+    raise ValueError("Origen de solicitud de explicación no válido.")
 
 
 def aviso_boe(norma: Mapping[str, Any]) -> InlineKeyboardMarkup:
@@ -284,7 +302,8 @@ def ficha_votacion(
     rows: list[list[InlineKeyboardButton]] = []
     if votacion.get("id") is not None:
         rows.append([_button("📄 Título completo", "vote_full_title", votacion["id"])])
-        rows.append([_button("¿Qué significa?", "vote_meaning", votacion["id"])])
+        if config.EXPLICACION_ACTIVO:
+            rows.append([_button("ℹ️ Explicación", "vote_explanation", votacion["id"])])
     if votacion.get("detalle_estado") == "ok" and votacion.get("id") is not None:
         rows.append([_button("👥 Por grupos", "vote_groups", votacion["id"])])
     if contexto:
@@ -344,6 +363,49 @@ def ficha_votacion(
             seen_urls.add(url)
     if not contexto:
         rows.append(_navigation("vote_menu"))
+    return InlineKeyboardMarkup(rows)
+
+
+def explicacion_norma(
+    norma: Mapping[str, Any],
+    *,
+    solicitar: bool = False,
+    solicitada: bool = False,
+) -> InlineKeyboardMarkup:
+    rows: list[list[InlineKeyboardButton]] = []
+    if button := _url_button(norma.get("boe_url"), "🔗 BOE"):
+        rows.append([button])
+    if norma.get("id") is not None:
+        rows.append([_button("📄 Título completo", "law_full_title", norma["id"])])
+        if solicitada:
+            rows.append([_button("Explicación solicitada", "explanation_wait")])
+        elif solicitar:
+            rows.append([_button("Solicitar explicación", "law_request", norma["id"])])
+        rows.append([_button("Informar de un error", "explanation_report", "l", norma["id"])])
+        rows.append(_navigation("law_item", norma["id"]))
+    else:
+        rows.append(_navigation("home"))
+    return InlineKeyboardMarkup(rows)
+
+
+def explicacion_votacion(
+    votacion: Mapping[str, Any],
+    back_action: str = "vote_item",
+    *back_args: object,
+    solicitar: bool = False,
+    solicitada: bool = False,
+) -> InlineKeyboardMarkup:
+    rows: list[list[InlineKeyboardButton]] = []
+    if votacion.get("id") is not None:
+        rows.append([_button("📄 Título completo", "vote_full_title", votacion["id"])])
+        if solicitada:
+            rows.append([_button("Explicación solicitada", "explanation_wait")])
+        elif solicitar:
+            rows.append([_button("Solicitar explicación", "vote_request", votacion["id"])])
+        rows.append([_button("Informar de un error", "explanation_report", "v", votacion["id"])])
+        rows.append(_navigation(back_action, *(back_args or (votacion["id"],))))
+    else:
+        rows.append(_navigation("home"))
     return InlineKeyboardMarkup(rows)
 
 

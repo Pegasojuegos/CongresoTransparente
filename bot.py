@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import asyncio
 import html
+import json
 import logging
 import re
-from datetime import date, datetime
+import time
+from datetime import date, datetime, timezone
 from typing import Any
 from urllib.parse import urlparse
+from urllib.error import URLError
+from urllib.request import urlopen
 
 from telegram import InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
@@ -27,10 +31,14 @@ import database
 import acceso_congreso
 import presentacion
 import teclados
+import explicacion_service
+import explicacion_titulos
+from explicacion_prompts import PROMPT_VERSION
 from referencias import normalizar_busqueda
 
 LOGGER = logging.getLogger(__name__)
 TELEGRAM_MESSAGE_LIMIT = 4096
+_EXPLANATION_SCREEN_TOKENS: dict[int, int] = {}
 
 
 USAGE_VOTACION = (
@@ -169,6 +177,9 @@ async def enviar_largo(
     message = update.effective_message
     if message is None:
         return
+    chat_id = _chat_id(update)
+    if chat_id is not None:
+        _bump_explanation_screen_token(chat_id)
     chunks = dividir_mensaje(texto)
     markup = reply_markup or teclados.inicio_error()
     for index, chunk in enumerate(chunks):
@@ -227,6 +238,9 @@ async def _reply_screen(
     text: str,
     reply_markup: InlineKeyboardMarkup | None = None,
 ) -> None:
+    chat_id = _chat_id(update)
+    if chat_id is not None:
+        _bump_explanation_screen_token(chat_id)
     message = update.effective_message
     if message is not None:
         await message.reply_text(
@@ -235,6 +249,21 @@ async def _reply_screen(
             disable_web_page_preview=True,
             reply_markup=reply_markup,
         )
+
+
+def _bump_explanation_screen_token(chat_id: int) -> int:
+    token = _EXPLANATION_SCREEN_TOKENS.get(chat_id, 0) + 1
+    _EXPLANATION_SCREEN_TOKENS[chat_id] = token
+    return token
+
+
+async def _invalidate_explanation_screen(
+    update: Update,
+    context: CallbackContext[Any, Any, Any, Any],
+) -> None:
+    chat_id = _chat_id(update)
+    if chat_id is not None:
+        _bump_explanation_screen_token(chat_id)
 
 
 def _chat_id(update: Update) -> int | None:
@@ -303,6 +332,433 @@ async def _show_error_callback(query: Any, message: str) -> None:
         presentacion.error_amable(message),
         teclados.inicio_error(),
     )
+
+
+def _fallback_explanation(
+    title: str,
+    context_text: str,
+    glossary: Any,
+    *,
+    vote: bool = False,
+    point: int | None = None,
+) -> explicacion_titulos.ResultadoExplicacion:
+    definitions = explicacion_titulos.definiciones_aplicables(title, glossary)
+    return explicacion_titulos.ResultadoExplicacion(
+        contenido=explicacion_titulos.generar_respaldo(
+            title, context_text, definitions, votacion=vote, numero_punto=point
+        ),
+        estado="respaldo",
+        modelo=None,
+        definiciones=definitions,
+    )
+
+
+async def _explanation_for_screen(
+    context: CallbackContext[Any, Any, Any, Any],
+    item: explicacion_service.ExplicacionItem,
+    *,
+    is_vote: bool,
+) -> tuple[explicacion_titulos.ResultadoExplicacion, str | None]:
+    worker = context.application.bot_data.get("explanation_worker")
+    client = worker.client if worker is not None else explicacion_titulos.OllamaTituloClient()
+    glossary_version, glossary = (
+        (worker.glossary_version, worker.glossary)
+        if worker is not None
+        else explicacion_titulos.cargar_glosario()
+    )
+    if item.respaldo_directo:
+        result = explicacion_titulos.generar_explicacion_votacion(
+            {
+                "titulo": item.titulo,
+                "tipo_votacion": item.contexto,
+            },
+            model_client=client,
+            glosario_version=glossary_version,
+            glosario=glossary,
+        )
+        return result, None
+    if not config.EXPLICACION_ACTIVO:
+        return (
+            _fallback_explanation(
+                item.titulo,
+                item.contexto,
+                glossary,
+                vote=is_vote,
+                point=item.numero_punto,
+            ),
+            None,
+        )
+    existing = await asyncio.to_thread(
+        database.obtener_explicacion_titulo,
+        item.hash,
+        client.model,
+        PROMPT_VERSION,
+        glossary_version,
+    )
+    if existing and existing.get("estado") in {"ok", "rechazado"}:
+        if existing["estado"] == "ok":
+            result = explicacion_titulos.ResultadoExplicacion(
+                contenido=str(existing["contenido"]),
+                estado="ok",
+                modelo=client.model,
+                definiciones=explicacion_titulos.definiciones_aplicables(
+                    item.titulo, glossary
+                ),
+                duracion_s=float(existing.get("duracion_s") or 0),
+                cacheada=True,
+            )
+        else:
+            result = _fallback_explanation(
+                item.titulo,
+                item.contexto,
+                glossary,
+                vote=is_vote,
+                point=item.numero_punto,
+            )
+            result = explicacion_titulos.ResultadoExplicacion(
+                contenido=result.contenido,
+                estado="rechazado",
+                modelo=None,
+                definiciones=result.definiciones,
+                motivo=str(existing.get("motivo_rechazo") or ""),
+            )
+        return result, existing.get("generado_en")
+
+    if existing and existing.get("estado") == "error":
+        transient = explicacion_service._is_transient_generation_error(
+            explicacion_titulos.ResultadoExplicacion(
+                contenido="",
+                estado="error",
+                modelo=None,
+                definiciones=(),
+                motivo=str(existing.get("motivo_rechazo") or ""),
+            )
+        )
+        if transient and worker is not None:
+            await worker.enqueue(item, newest=True)
+        fallback = _fallback_explanation(
+            item.titulo,
+            item.contexto,
+            glossary,
+            vote=is_vote,
+            point=item.numero_punto,
+        )
+        return (
+            explicacion_titulos.ResultadoExplicacion(
+                contenido=fallback.contenido,
+                estado="error",
+                modelo=None,
+                definiciones=fallback.definiciones,
+                motivo=str(existing.get("motivo_rechazo") or ""),
+            ),
+            existing.get("generado_en"),
+        )
+
+    if worker is not None and not item.respaldo_directo:
+        await worker.enqueue(item, newest=True)
+    return (
+        _fallback_explanation(
+            item.titulo,
+            item.contexto,
+            glossary,
+            vote=is_vote,
+            point=item.numero_punto,
+        ),
+        None,
+    )
+
+
+def _item_for_law(law: dict[str, Any]) -> explicacion_service.ExplicacionItem:
+    return explicacion_service.ExplicacionItem(
+        "En palabras sencillas",
+        int(law["id"]),
+        explicacion_titulos.normalizar_titulo(str(law.get("titulo") or "")),
+        explicacion_titulos.contexto_norma(law),
+        str(law.get("fecha") or ""),
+    )
+
+
+def _item_for_vote(vote: dict[str, Any]) -> explicacion_service.ExplicacionItem:
+    return explicacion_service.item_para_votacion(vote)
+
+
+async def _request_button_state(
+    item: explicacion_service.ExplicacionItem,
+    chat_id: int | None,
+    client: explicacion_titulos.OllamaTituloClient,
+    glossary_version: str,
+) -> tuple[bool, bool]:
+    if (
+        not config.EXPLICACION_ACTIVO
+        or item.respaldo_directo
+        or explicacion_titulos.titulo_exige_respaldo(item.titulo)
+        or chat_id is None
+    ):
+        return False, False
+    record = await asyncio.to_thread(
+        database.obtener_explicacion_titulo,
+        item.hash,
+        client.model,
+        PROMPT_VERSION,
+        glossary_version,
+    )
+    if record and record.get("estado") in {"ok", "rechazado"}:
+        return False, False
+    if record and record.get("estado") == "error":
+        transient = explicacion_service._is_transient_generation_error(
+            explicacion_titulos.ResultadoExplicacion(
+                contenido="",
+                estado="error",
+                modelo=None,
+                definiciones=(),
+                motivo=str(record.get("motivo_rechazo") or ""),
+            )
+        )
+        if not transient:
+            return False, False
+    requested = await asyncio.to_thread(
+        database.solicitud_explicacion_de_chat,
+        chat_id,
+        item.hash,
+    )
+    return True, requested is not None
+
+
+async def _request_explanation_callback(
+    update: Update,
+    context: CallbackContext[Any, Any, Any, Any],
+    query: Any,
+    kind: str,
+    entity_id: int,
+) -> None:
+    if not config.EXPLICACION_ACTIVO:
+        await query.answer("Las explicaciones automáticas están desactivadas.")
+        return
+    chat_id = _chat_id(update)
+    if chat_id is None:
+        await query.answer("No se pudo identificar este chat.")
+        return
+    if kind == "l":
+        record = await asyncio.to_thread(database.obtener_norma_por_id, entity_id)
+        item = _item_for_law(record) if record else None
+    else:
+        record = await asyncio.to_thread(database.obtener_votacion_por_id, entity_id)
+        item = _item_for_vote(record) if record else None
+    if record is None or item is None:
+        await query.answer("No se encontró el elemento solicitado.")
+        return
+    if (
+        item.respaldo_directo
+        or explicacion_titulos.titulo_exige_respaldo(item.titulo)
+    ):
+        await query.answer("Este título usa directamente la descripción básica.")
+        return
+
+    client = explicacion_titulos.OllamaTituloClient()
+    glossary_version, _ = explicacion_titulos.cargar_glosario()
+    cached = await asyncio.to_thread(
+        database.obtener_explicacion_titulo,
+        item.hash,
+        client.model,
+        PROMPT_VERSION,
+        glossary_version,
+    )
+    if cached and cached.get("estado") in {"ok", "rechazado"}:
+        answer = (
+            "La explicación ya está disponible."
+            if cached.get("estado") == "ok"
+            else "Se mantiene la descripción básica para este título."
+        )
+        await query.answer(answer)
+        return
+    if cached and cached.get("estado") == "error":
+        transient = explicacion_service._is_transient_generation_error(
+            explicacion_titulos.ResultadoExplicacion(
+                contenido="",
+                estado="error",
+                modelo=None,
+                definiciones=(),
+                motivo=str(cached.get("motivo_rechazo") or ""),
+            )
+        )
+        if not transient:
+            await query.answer(
+                "Se mantiene la descripción básica para este título."
+            )
+            return
+
+    existing = await asyncio.to_thread(
+        database.solicitud_explicacion_de_chat,
+        chat_id,
+        item.hash,
+    )
+    if existing is None:
+        pending_count = await asyncio.to_thread(
+            database.contar_solicitudes_pendientes_chat,
+            chat_id,
+        )
+        if pending_count >= config.EXPLICACION_SOLICITUDES_MAX_POR_CHAT:
+            await query.answer(
+                "Has alcanzado el máximo de solicitudes pendientes."
+            )
+            return
+        history = context.application.bot_data.setdefault(
+            "explanation_request_history", {}
+        )
+        now = time.time()
+        recent = [
+            timestamp
+            for timestamp in history.get(chat_id, [])
+            if now - timestamp < 3600
+        ]
+        if len(recent) >= config.EXPLICACION_MAX_POR_CHAT_HORA:
+            history[chat_id] = recent
+            await query.answer(
+                "Has alcanzado el límite de solicitudes por hora."
+            )
+            return
+        history[chat_id] = recent
+        origin = f"{kind}:{entity_id}"
+        request_id, created = await asyncio.to_thread(
+            database.crear_solicitud_explicacion,
+            chat_id,
+            item.hash,
+            origin,
+        )
+        if created:
+            history[chat_id].append(now)
+        else:
+            existing = await asyncio.to_thread(
+                database.solicitud_explicacion_de_chat,
+                chat_id,
+                item.hash,
+            )
+    else:
+        request_id = int(existing["id"])
+
+    worker = context.application.bot_data.get("explanation_worker")
+    if worker is None:
+        LOGGER.error(
+            "No hay worker activo para la solicitud persistida %s",
+            request_id,
+        )
+        await query.answer(
+            "La solicitud quedó guardada y se procesará cuando el servicio esté disponible."
+        )
+        return
+    await worker.enqueue(item, newest=True, requested=True)
+    await query.answer("Te avisaré aquí cuando esté lista.")
+    token = _bump_explanation_screen_token(chat_id)
+    origin_action, origin_args = (
+        ("law_item", (entity_id,))
+        if kind == "l"
+        else _report_origin(context, "v", entity_id)
+    )
+    await _finish_explanation_screen(
+        context,
+        query,
+        item,
+        is_vote=kind == "v",
+        record=record,
+        token=token,
+        updated=await asyncio.to_thread(database.get_meta, "ultima_actualizacion"),
+        back_action=origin_action,
+        back_args=tuple(origin_args),
+        screen_chat_id=chat_id,
+    )
+
+
+async def _finish_explanation_screen(
+    context: CallbackContext[Any, Any, Any, Any],
+    query: Any,
+    item: explicacion_service.ExplicacionItem,
+    *,
+    is_vote: bool,
+    record: dict[str, Any],
+    token: int,
+    updated: Any,
+    back_action: str = "law_item",
+    back_args: tuple[Any, ...] = (),
+    screen_chat_id: int | None = None,
+) -> None:
+    result, generated_at = await _explanation_for_screen(
+        context, item, is_vote=is_vote
+    )
+    if (
+        screen_chat_id is not None
+        and _EXPLANATION_SCREEN_TOKENS.get(screen_chat_id) != token
+    ):
+        return
+    worker = context.application.bot_data.get("explanation_worker")
+    client = (
+        worker.client
+        if worker is not None
+        else explicacion_titulos.OllamaTituloClient()
+    )
+    glossary_version = (
+        worker.glossary_version
+        if worker is not None
+        else explicacion_titulos.cargar_glosario()[0]
+    )
+    requestable, requested = await _request_button_state(
+        item,
+        screen_chat_id,
+        client,
+        glossary_version,
+    )
+    if is_vote:
+        keyboard = teclados.explicacion_votacion(
+            record,
+            back_action,
+            *back_args,
+            solicitar=requestable,
+            solicitada=requested,
+        )
+        rendered = presentacion.pantalla_explicacion_titulo(
+            "Explicación",
+            presentacion._vote_label(record),
+            result,
+            tipo_votacion=record.get("tipo_votacion") or "Votación",
+            punto=item.numero_punto,
+            generado_en=generated_at,
+        )
+    else:
+        keyboard = teclados.explicacion_norma(
+            record,
+            solicitar=requestable,
+            solicitada=requested,
+        )
+        rendered = presentacion.pantalla_explicacion_titulo(
+            "En palabras sencillas",
+            presentacion._reference(record),
+            result,
+            tipo_norma=record.get("categoria") or record.get("estado") or "Norma",
+            generado_en=generated_at,
+        )
+    await _edit_screen(query, rendered, keyboard)
+
+
+def _report_origin(
+    context: CallbackContext[Any, Any, Any, Any],
+    kind: str,
+    entity_id: int,
+) -> tuple[str, tuple[Any, ...]]:
+    user_data = getattr(context, "user_data", None)
+    origins = user_data.get("explanation_origins", {}) if user_data else {}
+    return origins.get((kind, entity_id), ("law_item" if kind == "l" else "vote_item", (entity_id,)))
+
+
+def _store_explanation_origin(
+    context: CallbackContext[Any, Any, Any, Any],
+    kind: str,
+    entity_id: int,
+    action: str,
+    *args: Any,
+) -> None:
+    user_data = getattr(context, "user_data", None)
+    if user_data is not None:
+        origins = user_data.setdefault("explanation_origins", {})
+        origins[(kind, entity_id)] = (action, args)
 
 
 async def start(update: Update, context: CallbackContext[Any, Any, Any, Any]) -> None:
@@ -677,13 +1133,18 @@ async def callback_handler(update: Update, context: CallbackContext[Any, Any, An
     query = update.callback_query
     if query is None:
         return
-    try:
-        await query.answer()
-    except TelegramError:
-        LOGGER.warning("No se pudo confirmar el callback de Telegram")
-
     data = str(query.data or "")
     parsed = callbacks.decodificar_callback(data)
+    delayed_answer = bool(
+        parsed
+        and parsed.action
+        in {"law_request", "vote_request", "explanation_wait"}
+    )
+    if not delayed_answer:
+        try:
+            await query.answer()
+        except TelegramError:
+            LOGGER.warning("No se pudo confirmar el callback de Telegram")
     if parsed is None:
         legacy = re.fullmatch(r"vg:(\d+)", data)
         if legacy and len(legacy.group(1)) <= 19 and int(legacy.group(1)) <= 2**63 - 1:
@@ -721,6 +1182,36 @@ async def callback_handler(update: Update, context: CallbackContext[Any, Any, An
         return
 
     action, args = parsed.action, parsed.args
+    if action == "explanation_wait":
+        await query.answer("Te avisaré aquí cuando esté lista.")
+        return
+    if action == "law_request":
+        await _request_explanation_callback(
+            update,
+            context,
+            query,
+            "l",
+            int(args[0]),
+        )
+        return
+    if action == "vote_request":
+        await _request_explanation_callback(
+            update,
+            context,
+            query,
+            "v",
+            int(args[0]),
+        )
+        return
+    chat_data = getattr(context, "chat_data", None)
+    chat_id = _chat_id(update)
+    if chat_id is not None and action not in {
+        "law_explanation",
+        "vote_explanation",
+    }:
+        _bump_explanation_screen_token(chat_id)
+    if chat_data is not None and chat_id is not None:
+        chat_data["chat_id"] = chat_id
     updated = await asyncio.to_thread(database.get_meta, "ultima_actualizacion")
     if action in {"follow_add", "follow_remove"}:
         chat_id = _chat_id(update)
@@ -877,6 +1368,7 @@ async def callback_handler(update: Update, context: CallbackContext[Any, Any, An
         if law is None:
             await _show_error_callback(query, "No se encontró esa norma.")
             return
+        _store_explanation_origin(context, "l", int(law["id"]), "law_item", int(law["id"]))
         votes = await asyncio.to_thread(database.votaciones_de_norma, int(law["id"]))
         chat_id = _chat_id(update)
         siguiendo = (
@@ -902,6 +1394,87 @@ async def callback_handler(update: Update, context: CallbackContext[Any, Any, An
             query,
             presentacion.titulo_completo(law.get("titulo"), updated),
             teclados.navegacion("law_item", law["id"]),
+        )
+    elif action == "law_explanation":
+        law_id = int(args[0])
+        law = await asyncio.to_thread(database.obtener_norma_por_id, law_id)
+        if law is None:
+            await _show_error_callback(query, "No se encontró esa norma.")
+            return
+        _store_explanation_origin(context, "l", law_id, "law_item", law_id)
+        item = _item_for_law(law)
+        token = _bump_explanation_screen_token(chat_id) if chat_id is not None else 0
+        await _finish_explanation_screen(
+            context,
+            query,
+            item,
+            is_vote=False,
+            record=law,
+            token=token,
+            updated=updated,
+            screen_chat_id=chat_id,
+        )
+    elif action == "explanation_report":
+        kind, entity_id = args[0], int(args[1])
+        if kind == "l":
+            record = await asyncio.to_thread(database.obtener_norma_por_id, entity_id)
+            item = _item_for_law(record) if record else None
+        else:
+            record = await asyncio.to_thread(database.obtener_votacion_por_id, entity_id)
+            item = _item_for_vote(record) if record else None
+        if item is None:
+            await _show_error_callback(query, "No se encontró esa explicación.")
+            return
+        client = explicacion_titulos.OllamaTituloClient()
+        glossary_version, _ = explicacion_titulos.cargar_glosario()
+        explanation = await asyncio.to_thread(
+            database.obtener_explicacion_titulo,
+            item.hash,
+            client.model,
+            PROMPT_VERSION,
+            glossary_version,
+        )
+        if explanation is None:
+            await asyncio.to_thread(
+                database.guardar_explicacion_titulo,
+                {
+                    "texto_hash": item.hash,
+                    "titulo_normalizado": item.titulo,
+                    "contexto": item.contexto,
+                    "modelo": client.model,
+                    "prompt_version": PROMPT_VERSION,
+                    "glosario_version": glossary_version,
+                    "contenido": "",
+                    "estado": "error",
+                    "motivo_rechazo": "Informe sobre el respaldo sin explicación generada",
+                    "comprobaciones_fallidas": json.dumps(
+                        ["informe_sobre_respaldo"], ensure_ascii=False
+                    ),
+                    "generado_en": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "duracion_s": 0.0,
+                },
+            )
+            explanation = await asyncio.to_thread(
+                database.obtener_explicacion_titulo,
+                item.hash,
+                client.model,
+                PROMPT_VERSION,
+                glossary_version,
+            )
+        if explanation is None:
+            raise RuntimeError("No se pudo persistir el informe de error anónimo.")
+        await asyncio.to_thread(
+            database.registrar_error_explicacion, int(explanation["id"])
+        )
+        back_action, back_args = _report_origin(context, kind, entity_id)
+        await _edit_screen(
+            query,
+            presentacion.pantalla_mensaje(
+                "Gracias por informar",
+                "El aviso se ha registrado de forma anónima.",
+                updated,
+            ),
+            teclados.navegacion(back_action, *back_args),
         )
     elif action == "law_votes":
         law_id = int(args[0])
@@ -977,6 +1550,7 @@ async def callback_handler(update: Update, context: CallbackContext[Any, Any, An
         if vote is None:
             await _show_error_callback(query, "No se encontró esa votación.")
             return
+        _store_explanation_origin(context, "v", int(vote["id"]), "vote_item", int(vote["id"]))
         coverage = await asyncio.to_thread(database.obtener_cobertura)
         await _edit_screen(
             query,
@@ -1002,6 +1576,27 @@ async def callback_handler(update: Update, context: CallbackContext[Any, Any, An
             query,
             presentacion.significado_votacion(vote, updated),
             teclados.navegacion("vote_item", vote["id"]),
+        )
+    elif action == "vote_explanation":
+        vote_id = int(args[0])
+        vote = await asyncio.to_thread(database.obtener_votacion_por_id, vote_id)
+        if vote is None:
+            await _show_error_callback(query, "No se encontró esa votación.")
+            return
+        item = _item_for_vote(vote)
+        token = _bump_explanation_screen_token(chat_id) if chat_id is not None else 0
+        origin_action, origin_args = _report_origin(context, "v", vote_id)
+        await _finish_explanation_screen(
+            context,
+            query,
+            item,
+            is_vote=True,
+            record=vote,
+            token=token,
+            updated=updated,
+            back_action=origin_action,
+            back_args=tuple(origin_args),
+            screen_chat_id=chat_id,
         )
     elif action == "vote_groups":
         vote_id = int(args[0])
@@ -1208,6 +1803,7 @@ async def callback_handler(update: Update, context: CallbackContext[Any, Any, An
         if vote is None:
             await _show_error_callback(query, "No se encontró esa votación.")
             return
+        _store_explanation_origin(context, "v", vote_id, "law_item", law_id)
         coverage = await asyncio.to_thread(database.obtener_cobertura)
         context = {"law_id": law_id}
         await _edit_screen(
@@ -1223,6 +1819,16 @@ async def callback_handler(update: Update, context: CallbackContext[Any, Any, An
         if vote is None or deputy is None or row is None:
             await _show_error_callback(query, "No se encontró esa votación.")
             return
+        _store_explanation_origin(
+            context,
+            "v",
+            vote_id,
+            "deputy_vote",
+            vote_id,
+            deputy_id,
+            sense_code,
+            page,
+        )
         coverage = await asyncio.to_thread(database.obtener_cobertura)
         norms = await asyncio.to_thread(database.normas_de_votacion, vote_id)
         other_votes = []
@@ -1556,6 +2162,14 @@ def _ultimas_lineas_error(ruta: Any, limite: int = 8) -> str:
     return "\n".join(html.escape(line) for line in selected)
 
 
+def _ollama_is_active() -> bool:
+    try:
+        with urlopen(f"{config.OLLAMA_URL}/api/tags", timeout=1.5) as response:
+            return response.status == 200
+    except (OSError, URLError, TimeoutError):
+        return False
+
+
 async def estado(update: Update, context: CallbackContext[Any, Any, Any, Any]) -> None:
     if config.ADMIN_CHAT_ID is None:
         return
@@ -1593,6 +2207,25 @@ async def estado(update: Update, context: CallbackContext[Any, Any, Any, Any]) -
     navegador_motivo = html.escape(str(acceso.get("navegador_motivo") or "Disponible"))
     bloqueado = "Sí" if acceso.get("acceso_bloqueado") else "No"
     log_lines = await asyncio.to_thread(_ultimas_lineas_error, config.LOG_FILE)
+    worker = context.application.bot_data.get("explanation_worker")
+    glossary_version = explicacion_titulos.cargar_glosario()[0]
+    explanation_stats, request_stats, ollama_active = await asyncio.gather(
+        asyncio.to_thread(
+            database.estadisticas_explicaciones_titulo,
+            config.OLLAMA_MODEL,
+            PROMPT_VERSION,
+            glossary_version,
+        ),
+        asyncio.to_thread(database.resumen_solicitudes_explicacion),
+        asyncio.to_thread(_ollama_is_active),
+    )
+    background_queue, requested_queue = (
+        worker.pending_queue_counts() if worker is not None else (0, 0)
+    )
+    median_latency = explanation_stats["latencia_mediana_s"]
+    median_text = (
+        f"{median_latency:.2f} s" if median_latency is not None else "Sin datos"
+    )
     text = (
         "<b>Estado operativo</b>\n"
         f"Última actualización: {updated_text}\n"
@@ -1613,6 +2246,16 @@ async def estado(update: Update, context: CallbackContext[Any, Any, Any, Any]) -
         f"Brave: {navegador_motivo}\n"
         f"Normas sin enlace al BOE: {without_boe}\n"
         f"Suscriptores: {subscribers} · Seguimientos: {follows}\n"
+        "<b>Explicaciones de títulos</b>\n"
+        f"Ollama: {'activo' if ollama_active else 'no disponible'} · "
+        f"modelo: {html.escape(config.OLLAMA_MODEL)}\n"
+        f"Cola: {background_queue} de fondo · {requested_queue} solicitadas\n"
+        f"Solicitudes pendientes: {request_stats['pendiente'] + request_stats['procesando']}\n"
+        f"Estados: {explanation_stats['ok']} ok · "
+        f"{explanation_stats['rechazado']} rechazadas · "
+        f"{explanation_stats['error']} error\n"
+        f"Latencia mediana: {median_text} · "
+        f"Informes de error: {explanation_stats['informes_error']}\n"
         "<b>Últimos errores del log</b>\n"
         f"<pre>{log_lines}</pre>"
     )
@@ -1643,6 +2286,10 @@ async def error_handler(update: object, context: CallbackContext[Any, Any, Any, 
 
 
 def configurar_handlers(application: Application) -> None:
+    application.add_handler(
+        MessageHandler(filters.ALL, _invalidate_explanation_screen),
+        group=-1,
+    )
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("leyes", leyes))
     application.add_handler(CommandHandler("votaciones", votaciones))
@@ -1673,6 +2320,8 @@ def configurar_handlers(application: Application) -> None:
         r"^(?:d:|dp:|dg:)",
         r"^i:",
         r"^f:",
+        r"^e:",
+        r"^x:",
     )
     for pattern in patterns:
         application.add_handler(

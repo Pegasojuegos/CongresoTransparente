@@ -317,6 +317,8 @@ def pantalla_ayuda(actualizado: Any = None) -> str:
             "<b>Cómo funciona</b>",
             "Busca una norma, una votación o un diputado. Las fichas resumen los datos "
             "disponibles e indican su cobertura.",
+            "Algunas fichas incluyen explicaciones automáticas basadas solo en el título; "
+            "son experimentales y pueden contener errores.",
         ),
         actualizado,
     )
@@ -328,6 +330,7 @@ def pantalla_fuentes_resumen(actualizado: Any = None) -> str:
             "<b>Fuentes</b>",
             "Consultamos los datos abiertos oficiales del Congreso y las publicaciones del BOE.",
             "Cada ficha conserva enlaces a la fuente cuando están disponibles.",
+            "Las explicaciones automáticas usan solo el título y no sustituyen las fuentes oficiales.",
         ),
         actualizado,
     )
@@ -414,6 +417,8 @@ def pantalla_como_funciona(actualizado: Any = None) -> str:
             "Los decretos-ley siguen otro procedimiento: el Congreso debate su "
             "convalidación.",
             "Es un resumen simplificado; cada iniciativa puede tener un recorrido distinto.",
+            "Las explicaciones automáticas de algunas fichas se basan solo en el título; "
+            "son experimentales y pueden contener errores.",
         ),
         actualizado,
     )
@@ -438,6 +443,7 @@ def pantalla_fuentes(actualizado: Any = None) -> str:
         (
             "",
             "Los enlaces son informativos; para efectos jurídicos prevalece la publicación oficial.",
+            "Las explicaciones automáticas se basan solo en el título y pueden contener errores.",
         )
     )
     return _screen(lines, actualizado)
@@ -482,7 +488,11 @@ _GLOSARIO: tuple[tuple[str, str], ...] = (
 
 
 def pantalla_glosario(actualizado: Any = None) -> str:
-    lines = ["<b>Glosario</b>"]
+    lines = [
+        "<b>Glosario</b>",
+        "Algunas explicaciones automáticas usan definiciones revisadas de estos términos; "
+        "siempre se basan solo en el título y pueden contener errores.",
+    ]
     lines.extend(f"<b>{_esc(term)}</b>: {_esc(definition)}" for term, definition in _GLOSARIO)
     return _screen(lines, actualizado)
 
@@ -549,6 +559,90 @@ def significado_votacion(
         ),
         actualizado,
     )
+
+
+def pantalla_explicacion_titulo(
+    etiqueta: str,
+    referencia: Any,
+    resultado: Any,
+    *,
+    tipo_norma: Any = None,
+    tipo_votacion: Any = None,
+    punto: int | None = None,
+    generado_en: Any = None,
+) -> str:
+    """Render a bounded title-only explanation screen with its supporting terms."""
+    is_vote = tipo_votacion is not None
+    title = _plain(referencia, "Explicación")
+    heading = f"<b>{_esc(title)}</b> · {_esc(etiqueta)}"
+    body = _plain(getattr(resultado, "contenido", None), "Explicación no disponible.")
+    body = body[:450].rstrip()
+    if body and body[-1] not in ".!?":
+        body += "…"
+
+    lines = [heading]
+    if is_vote:
+        lines.extend(("<b>De qué trata</b>", _esc(body)))
+        if punto is not None:
+            lines.append(f"<i>Esta es la votación del punto {punto}.</i>")
+        vote_type = _plain(tipo_votacion, "Votación")
+        lines.extend((
+            "<b>Qué se vota</b>",
+            _esc(explicacion_tipo(vote_type)),
+            "<b>Cómo leer el resultado</b>",
+            "Sí: voto favorable · No: voto contrario · "
+            "Abstención: ni a favor ni en contra · No vota: sin voto emitido",
+        ))
+    else:
+        lines.extend((
+            "<i>Explicación automática basada solo en el título</i>",
+            _esc(body),
+            "<b>Qué es</b>",
+            _esc(_plain(tipo_norma, "Norma")),
+        ))
+
+    definitions = tuple(getattr(resultado, "definiciones", ()))
+    definition_lines = [
+        f"<b>{_esc(definition.termino)}</b>: {_esc(definition.definicion)}"
+        for definition in definitions
+    ]
+    if definition_lines:
+        lines.append("<b>Términos</b>")
+        lines.extend(definition_lines)
+
+    model = _plain(getattr(resultado, "modelo", None), "")
+    if model:
+        date_text = ""
+        if isinstance(generado_en, str) and len(generado_en) >= 10:
+            try:
+                date_text = formatear_fecha(generado_en[:10])
+            except (TypeError, ValueError):
+                date_text = ""
+        generated = f"Generado con IA local (modelo {html.escape(model)})"
+        if date_text:
+            generated += f" el {html.escape(date_text)}"
+        lines.append(f"<i>{generated}.</i>")
+    elif getattr(resultado, "estado", None) in {"rechazado", "error"}:
+        lines.append("<i>Se mantiene la descripción básica.</i>")
+    else:
+        lines.append("<i>La explicación se está preparando.</i>")
+    lines.append("<i>Explicación automática basada solo en el título. "
+                 "Función experimental: puede contener errores.</i>")
+    footer = _footer()
+    while len("\n".join((*lines, "", footer))) > 1000 and definition_lines:
+        lines.remove(definition_lines.pop())
+        if not definition_lines and "<b>Términos</b>" in lines:
+            lines.remove("<b>Términos</b>")
+    body_line = _esc(body)
+    while len("\n".join((*lines, "", footer))) > 1000 and len(body) > 1:
+        excess = len("\n".join((*lines, "", footer))) - 1000
+        body = body[:max(1, len(body) - excess - 1)].rstrip() + "…"
+        lines[lines.index(body_line)] = _esc(body)
+        body_line = _esc(body)
+    rendered = _screen(lines)
+    if len(rendered) > 1000:
+        raise ValueError("La pantalla de explicación supera 1.000 caracteres.")
+    return rendered
 
 
 def lista_normas(

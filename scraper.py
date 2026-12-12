@@ -537,6 +537,16 @@ def parsear_votaciones_html(html: str, base_url: str = VOTACIONES_URL) -> list[d
                 if part
             ]
             title = " · ".join(dict.fromkeys(title_parts))
+            initiative_title = None
+            if element.name in {"h5", "h6"} and not re.fullmatch(
+                r"Punto\s+\d+\.?", text, re.IGNORECASE
+            ):
+                initiative_title = re.sub(
+                    r"\s*\(Pública por llamamiento\)\s*$",
+                    "",
+                    text,
+                    flags=re.IGNORECASE,
+                ).strip()
             si, no = counts["si"], counts["no"]
             records.append(
                 {
@@ -546,6 +556,7 @@ def parsear_votaciones_html(html: str, base_url: str = VOTACIONES_URL) -> list[d
                     "fecha": session_date,
                     "expediente": expediente,
                     "titulo": title,
+                    "titulo_iniciativa": initiative_title,
                     "si": si,
                     "no": no,
                     "abstenciones": counts["abstenciones"],
@@ -738,6 +749,7 @@ def parsear_detalle_votacion_json(contenido: str | dict[str, Any]) -> dict[str, 
             "fecha": fecha_iso,
             "titulo": str(informacion.get("titulo") or ""),
             "expediente": str(informacion.get("textoExpediente") or ""),
+            "titulo_iniciativa": str(informacion.get("textoExpediente") or "").strip() or None,
             "totales": totales_normalizados,
             "grupos": resumen_grupos,
             "diputados": diputados,

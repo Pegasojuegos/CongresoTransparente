@@ -318,7 +318,7 @@ def test_no_detail_is_reported_once_and_groups_button_is_suppressed():
         if button.callback_data
     )
     assert any(
-        button.callback_data == "v:meaning:15"
+        button.callback_data == "v:exp:15"
         for row in keyboard.inline_keyboard
         for button in row
     )

@@ -109,31 +109,56 @@ NAV_IDLE_CIERRE_MIN = int(_positive_number("NAV_IDLE_CIERRE_MIN", "10", int))
 SONDEO_REQUESTS_HORAS = int(_positive_number("SONDEO_REQUESTS_HORAS", "24", int))
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:8b").strip()
-OLLAMA_NUM_CTX = int(_positive_number("OLLAMA_NUM_CTX", "40960", int))
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b").strip()
+OLLAMA_NUM_CTX = int(_positive_number("OLLAMA_NUM_CTX", "2048", int))
 OLLAMA_TEMPERATURE = float(os.getenv("OLLAMA_TEMPERATURE", "0.1"))
 if not 0 <= OLLAMA_TEMPERATURE <= 2:
     raise ValueError("OLLAMA_TEMPERATURE debe estar entre 0 y 2.")
 OLLAMA_SEED = int(os.getenv("OLLAMA_SEED", "42"))
 OLLAMA_TIMEOUT = float(_positive_number("OLLAMA_TIMEOUT", "300", float))
-OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "5m").strip()
+OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "30m").strip()
 OLLAMA_THINK = _boolean("OLLAMA_THINK", "0")
+EXPLICACION_TERMINOS_ACUSACION = tuple(
+    term.strip()
+    for term in os.getenv(
+        "EXPLICACION_TERMINOS_ACUSACION",
+        "corrupción,trama corrupta,fraude,malversación,estafa,irregularidad",
+    ).split(",")
+    if term.strip()
+)
+EXPLICACION_ACUSACION_RESPALDO = tuple(
+    term.strip()
+    for term in os.getenv(
+        "EXPLICACION_ACUSACION_RESPALDO",
+        "múltiples tramas corruptas",
+    ).split(",")
+    if term.strip()
+)
+EXPLICACION_ACTIVO = _boolean("EXPLICACION_ACTIVO", "1")
+EXPLICACION_COLA_MAX = int(
+    _positive_number("EXPLICACION_COLA_MAX", "500", int)
+)
+EXPLICACION_LOTE_ARRANQUE = int(
+    _positive_number("EXPLICACION_LOTE_ARRANQUE", "30", int)
+)
+EXPLICACION_MAX_POR_CHAT_HORA = int(
+    _positive_number("EXPLICACION_MAX_POR_CHAT_HORA", "10", int)
+)
+EXPLICACION_SOLICITUDES_MAX_POR_CHAT = int(
+    _positive_number("EXPLICACION_SOLICITUDES_MAX_POR_CHAT", "3", int)
+)
+EXPLICACION_SOLICITUD_CADUCIDAD_HORAS = int(
+    _positive_number("EXPLICACION_SOLICITUD_CADUCIDAD_HORAS", "48", int)
+)
 
-RESUMEN_ACTIVO = _boolean("RESUMEN_ACTIVO", "0")
-RESUMEN_CONCURRENCIA = int(
-    _positive_number("RESUMEN_CONCURRENCIA", "1", int)
-)
-RESUMEN_COLA_MAX = int(_positive_number("RESUMEN_COLA_MAX", "10", int))
-RESUMEN_MAX_POR_CHAT_HORA = int(
-    _positive_number("RESUMEN_MAX_POR_CHAT_HORA", "5", int)
-)
-RESUMEN_MAX_LLAMADAS = int(_positive_number("RESUMEN_MAX_LLAMADAS", "6", int))
-RESUMEN_MAX_SEGUNDOS = float(
-    _positive_number("RESUMEN_MAX_SEGUNDOS", "300", float)
-)
-RESUMEN_MAX_SEGUNDOS_PETICION = float(
-    _positive_number("RESUMEN_MAX_SEGUNDOS_PETICION", "120", float)
-)
+# Fixed compatibility defaults for the disabled legacy BOE-summary module.
+RESUMEN_ACTIVO = False
+RESUMEN_CONCURRENCIA = 1
+RESUMEN_COLA_MAX = 10
+RESUMEN_MAX_POR_CHAT_HORA = 5
+RESUMEN_MAX_LLAMADAS = 6
+RESUMEN_MAX_SEGUNDOS = 300.0
+RESUMEN_MAX_SEGUNDOS_PETICION = 120.0
 
 _level = getattr(logging, LOG_LEVEL, None)
 if not isinstance(_level, int):

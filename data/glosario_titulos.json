@@ -1,0 +1,390 @@
+{
+  "version": "glosario-titulos-2",
+  "entradas": [
+    {
+      "termino": "decreto-ley",
+      "patrones": ["decreto-ley"],
+      "definicion": "Norma con rango de ley dictada por el Gobierno en circunstancias de extraordinaria y urgente necesidad. El artículo 86 de la Constitución regula su control posterior por el Congreso, sin anticipar el resultado de ningún caso concreto.",
+      "fuente": "presentacion.py · /glosario",
+      "revisado": 1
+    },
+    {
+      "termino": "convalidación",
+      "patrones": ["convalidaci[oó]n"],
+      "definicion": "El Congreso decide si se mantiene o se deroga un decreto-ley.",
+      "fuente": "presentacion.py · /glosario y categorias.py",
+      "revisado": 1
+    },
+    {
+      "termino": "enmienda a la totalidad",
+      "patrones": ["enmienda\\s+a\\s+la\\s+totalidad"],
+      "definicion": "Propuesta para devolver una iniciativa o sustituirla por un texto alternativo.",
+      "fuente": "presentacion.py · /glosario",
+      "revisado": 1
+    },
+    {
+      "termino": "abstención",
+      "patrones": ["abstenci[oó]n"],
+      "definicion": "Sentido de voto distinto de votar a favor o en contra.",
+      "fuente": "presentacion.py · /glosario",
+      "revisado": 1
+    },
+    {
+      "termino": "no vota",
+      "patrones": ["no\\s+vota"],
+      "definicion": "La persona está presente, pero no emite un voto.",
+      "fuente": "presentacion.py · /glosario",
+      "revisado": 1
+    },
+    {
+      "termino": "voto telemático",
+      "patrones": ["voto\\s+telem[aá]tico"],
+      "definicion": "Voto emitido a distancia mediante el sistema autorizado del Congreso.",
+      "fuente": "presentacion.py · /glosario",
+      "revisado": 1
+    },
+    {
+      "termino": "expediente",
+      "patrones": ["expediente"],
+      "definicion": "Identificador asignado a una iniciativa o asunto durante su tramitación.",
+      "fuente": "presentacion.py · /glosario",
+      "revisado": 1
+    },
+    {
+      "termino": "proyecto o proposición de ley",
+      "patrones": ["proyecto\\s+o\\s+proposici[oó]n\\s+de\\s+ley"],
+      "definicion": "Iniciativa legislativa: proyecto de ley si lo presenta el Gobierno y proposición de ley si la presenta otro sujeto legitimado.",
+      "fuente": "presentacion.py · /glosario",
+      "revisado": 1
+    },
+    {
+      "termino": "grupo parlamentario",
+      "patrones": ["grupo\\s+parlamentario"],
+      "definicion": "Agrupación de diputados constituida para organizar el trabajo parlamentario.",
+      "fuente": "presentacion.py · /glosario",
+      "revisado": 1
+    },
+    {
+      "termino": "texto refundido",
+      "patrones": ["texto\\s+refundido"],
+      "definicion": "Texto que reúne en una sola disposición varias normas o modificaciones sobre una materia.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "Estatuto de los Trabajadores",
+      "patrones": ["estatuto\\s+de\\s+los\\s+trabajadores"],
+      "definicion": "Norma que regula aspectos de la relación laboral por cuenta ajena.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "Estatuto Básico del Empleado Público",
+      "patrones": ["estatuto\\s+b[aá]sico\\s+del\\s+empleado\\s+p[uú]blico"],
+      "definicion": "Norma básica que regula el régimen del empleo público.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "cesión de carteras de créditos dudosos",
+      "patrones": ["cesi[oó]n\\s+de\\s+carteras\\s+de\\s+cr[eé]ditos\\s+dudosos"],
+      "definicion": "Transferencia a otra entidad de un conjunto de créditos cuyo cobro presenta incertidumbre.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "créditos al consumo",
+      "patrones": ["cr[eé]ditos\\s+al\\s+consumo"],
+      "definicion": "Financiación concedida a una persona para adquirir bienes o servicios de uso personal.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "moción consecuencia de interpelación",
+      "patrones": ["moci[oó]n\\s+consecuencia\\s+de\\s+interpelaci[oó]n"],
+      "definicion": "Iniciativa presentada después de una interpelación para que la Cámara adopte una posición.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "dictamen de la Comisión Mixta",
+      "patrones": ["dictamen\\s+de\\s+la\\s+comisi[oó]n\\s+mixta"],
+      "definicion": "Documento de valoración o propuesta elaborado por una comisión formada por miembros de ambas Cámaras.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "Cuenta General del Estado",
+      "patrones": ["cuenta\\s+general\\s+del\\s+estado"],
+      "definicion": "Conjunto de documentos que presenta de forma agregada la actividad económico-financiera del sector público estatal.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "proposición no de ley",
+      "patrones": ["proposici[oó]n\\s+no\\s+de\\s+ley"],
+      "definicion": "Iniciativa mediante la que un grupo parlamentario propone que la Cámara exprese una posición o formule una petición.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "convalidación o derogación",
+      "patrones": ["convalidaci[oó]n\\s+o\\s+derogaci[oó]n"],
+      "definicion": "Decisión parlamentaria sobre el mantenimiento o la derogación de un decreto-ley.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "tramitación de urgencia",
+      "patrones": ["procedimiento\\s+de\\s+urgencia|tramitaci[oó]n\\s+urgente"],
+      "definicion": "Procedimiento parlamentario con plazos reducidos respecto de la tramitación ordinaria.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "enmienda de devolución",
+      "patrones": ["enmiendas?\\s+a\\s+la\\s+totalidad\\s+de\\s+devoluci[oó]n"],
+      "definicion": "Propuesta de rechazo íntegro de una iniciativa y devolución al órgano que la presentó.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "cribado neonatal",
+      "patrones": ["cribado\\s+neonatal"],
+      "definicion": "Pruebas realizadas a recién nacidos para detectar determinadas enfermedades antes de que presenten síntomas.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "mutualidad alternativa",
+      "patrones": ["mutualidades?\\s+alternativas?"],
+      "definicion": "Entidad de previsión social que puede ofrecer cobertura alternativa a la del régimen correspondiente de la Seguridad Social en los supuestos previstos legalmente.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "derechos de emisión",
+      "patrones": ["derechos\\s+de\\s+emisi[oó]n"],
+      "definicion": "Autorizaciones que permiten emitir una cantidad determinada de gases de efecto invernadero conforme a la normativa aplicable.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "accesibilidad universal",
+      "patrones": ["accesibilidad\\s+universal"],
+      "definicion": "Condición que permite que entornos, productos y servicios puedan ser utilizados y comprendidos por todas las personas.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "ayuda para morir",
+      "patrones": ["ayuda\\s+para\\s+morir"],
+      "definicion": "Prestación regulada legalmente relacionada con la solicitud de una persona para poner fin a su vida.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "prestación de nacimiento y cuidado del menor",
+      "patrones": ["prestaci[oó]n\\s+de\\s+nacimiento\\s+y\\s+cuidado\\s+del\\s+menor"],
+      "definicion": "Prestación de la Seguridad Social vinculada al nacimiento y cuidado de un menor.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "impuesto sobre el margen de intereses y comisiones",
+      "patrones": ["impuesto\\s+sobre\\s+el\\s+margen\\s+de\\s+intereses\\s+y\\s+comisiones"],
+      "definicion": "Tributo cuyo título identifica como base el margen de intereses y comisiones de determinadas entidades.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "trabajador autónomo",
+      "patrones": ["trabajadores?\\s+aut[oó]nomos?"],
+      "definicion": "Persona física que desarrolla una actividad económica o profesional por cuenta propia.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "protección social",
+      "patrones": ["protecci[oó]n\\s+social"],
+      "definicion": "Medidas y prestaciones previstas para atender situaciones sociales definidas por las normas.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "intereses de demora",
+      "patrones": ["intereses\\s+de\\s+demora"],
+      "definicion": "Cantidad adicional que puede devengarse por el retraso en el cumplimiento de una obligación dineraria.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "jurisdicción contencioso-administrativa",
+      "patrones": ["jurisdicci[oó]n\\s+contencioso[- ]administrativa"],
+      "definicion": "Orden jurisdiccional que conoce de controversias relacionadas con la actuación de las administraciones públicas.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "declaración de impacto ambiental",
+      "patrones": ["declaraci[oó]n\\s+de\\s+impacto\\s+ambiental"],
+      "definicion": "Pronunciamiento administrativo que valora los efectos ambientales de un proyecto sometido a evaluación.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "régimen económico y fiscal",
+      "patrones": ["r[eé]gimen\\s+econ[oó]mico\\s+y\\s+fiscal"],
+      "definicion": "Conjunto de reglas que ordenan aspectos económicos y tributarios de un territorio o actividad.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "complemento de insularidad",
+      "patrones": ["complemento\\s+de\\s+insularidad"],
+      "definicion": "Complemento retributivo relacionado con las condiciones de prestación de servicios en territorios insulares, cuando así lo establece la norma.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "fondo de compensación",
+      "patrones": ["fondo\\s+de\\s+compensaci[oó]n"],
+      "definicion": "Instrumento financiero destinado a compensar diferencias o financiar fines definidos en su norma reguladora.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "enmienda transaccional",
+      "patrones": ["enmienda\\s+transaccional"],
+      "definicion": "Enmienda acordada para integrar o sustituir propuestas durante la tramitación parlamentaria.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "texto articulado",
+      "patrones": ["texto\\s+articulado"],
+      "definicion": "Texto normativo organizado en artículos.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "régimen transitorio",
+      "patrones": ["r[eé]gimen\\s+transitorio|disposici[oó]n\\s+transitoria"],
+      "definicion": "Reglas que ordenan el paso entre una regulación anterior y otra nueva.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "concesión administrativa",
+      "patrones": ["concesi[oó]n\\s+administrativa"],
+      "definicion": "Acto por el que una administración otorga a una persona o entidad una facultad o gestión bajo condiciones establecidas.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "función social de la vivienda",
+      "patrones": ["funci[oó]n\\s+social\\s+de\\s+la\\s+vivienda"],
+      "definicion": "Expresión del título que vincula la vivienda con una finalidad social reconocida por la normativa.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "transposición de una directiva",
+      "patrones": ["transposici[oó]n\\s+de\\s+(?:la\\s+)?directiva"],
+      "definicion": "Incorporación al derecho interno de las obligaciones que establece una directiva europea mediante las normas nacionales correspondientes.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "base imponible",
+      "patrones": ["base\\s+imponible"],
+      "definicion": "Magnitud que la norma define para calcular la parte sobre la que se aplica un impuesto.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "tipo impositivo",
+      "patrones": ["tipos?\\s+impositivos?"],
+      "definicion": "Porcentaje o cantidad que se aplica a la base correspondiente para calcular un tributo.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "tributo",
+      "patrones": ["tributos?"],
+      "definicion": "Pago establecido por ley que las administraciones públicas pueden exigir para financiar fines públicos.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "bonificación",
+      "patrones": ["bonificaci[oó]n(?:es)?"],
+      "definicion": "Reducción de una cantidad que se debe pagar o cotizar, aplicada bajo las condiciones que establezca la norma.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "exención tributaria",
+      "patrones": ["exenci[oó]n(?:es)?\\s+tributaria"],
+      "definicion": "Supuesto en el que una norma libera del pago de un tributo a quienes cumplen las condiciones previstas.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "prestación farmacéutica",
+      "patrones": ["prestaci[oó]n\\s+farmac[eé]utica"],
+      "definicion": "Conjunto de medicamentos y productos sanitarios incluidos en la atención farmacéutica pública conforme a sus reglas.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "enmienda parcial",
+      "patrones": ["enmiendas?\\s+parciales?"],
+      "definicion": "Propuesta para cambiar una parte concreta de una iniciativa durante su tramitación parlamentaria.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "interpelación",
+      "patrones": ["interpelaci[oó]n(?:es)?"],
+      "definicion": "Iniciativa parlamentaria para pedir al Gobierno que explique su actuación o su política sobre un asunto.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "dictamen",
+      "patrones": ["dict[aá]menes?"],
+      "definicion": "Documento en el que una comisión u otro órgano expresa su análisis o propuesta sobre un asunto sometido a examen.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "proyecto de ley",
+      "patrones": ["proyecto\\s+de\\s+ley"],
+      "definicion": "Iniciativa legislativa que presenta el Gobierno para su tramitación parlamentaria.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "proposición de ley",
+      "patrones": ["proposici[oó]n\\s+de\\s+ley"],
+      "definicion": "Iniciativa legislativa presentada por un sujeto distinto del Gobierno que tenga legitimación para hacerlo.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "acuerdo de convalidación",
+      "patrones": ["acuerdo\\s+de\\s+convalidaci[oó]n"],
+      "definicion": "Decisión del Congreso de mantener un decreto-ley tras su examen parlamentario.",
+      "fuente": null,
+      "revisado": 0
+    },
+    {
+      "termino": "registro de jornada",
+      "patrones": ["registro\\s+de\\s+jornada"],
+      "definicion": "Sistema de anotación de las horas de inicio y finalización de la jornada laboral.",
+      "fuente": null,
+      "revisado": 0
+    }
+  ]
+}

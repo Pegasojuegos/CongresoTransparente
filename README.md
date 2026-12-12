@@ -117,6 +117,16 @@ Atajos ocultos compatibles: `/ultimas_leyes`, `/ultimas_votaciones`, `/votacion 
 
 Los botones permiten Inicio, normas por categoría, fichas, votaciones enlazadas, votaciones recientes, calendario, grupos, sentidos nominales y seguimientos.
 
+## Explicaciones automáticas de títulos
+
+En las fichas de normas y votaciones, el botón de explicación muestra texto en lenguaje sencillo generado localmente por Ollama. El modelo recibe únicamente el título de la iniciativa y las definiciones revisadas y coincidentes del glosario; no descarga ni recibe textos o PDF del BOE, no accede a Internet y no acepta mensajes libres de usuarios. Las explicaciones no afirman efectos que no estén en el título o en el glosario, y se sustituyen por una descripción básica cuando la verificación automática las rechaza o cuando el título requiere respaldo permanente.
+
+La generación de cobertura se ejecuta en segundo plano con concurrencia uno. Cuando no existe una explicación guardada, la ficha permite solicitarla; varias solicitudes para el mismo título comparten una sola generación. Si Ollama no está disponible, la solicitud queda pendiente con reintentos y caduca tras `EXPLICACION_SOLICITUD_CADUCIDAD_HORAS` (48 horas por defecto). `EXPLICACION_ACTIVO=0` desactiva los botones y la generación.
+
+Para avisarte, se guarda temporalmente el `chat_id` junto al hash del título, el origen y la fecha de solicitud en `explicaciones_solicitudes`. La fila se elimina después de notificar, al borrar tus datos desde `/avisos`, si el bot recibe `Forbidden` o al notificar la caducidad. La tabla no almacena el texto que escriba el usuario: no existe entrada libre al modelo.
+
+Variables principales: `OLLAMA_URL` (solo loopback), `OLLAMA_MODEL` (`gemma3:4b` provisional), `EXPLICACION_MAX_POR_CHAT_HORA` (10), `EXPLICACION_SOLICITUDES_MAX_POR_CHAT` (3) y `EXPLICACION_SOLICITUD_CADUCIDAD_HORAS` (48). `/estado` del administrador muestra disponibilidad de Ollama, modelo, colas, estados de generación, latencia mediana e informes anónimos de error.
+
 ## Fuentes y licencias
 
 - Congreso: [datos abiertos](https://www.congreso.es/es/opendata), [votaciones](https://www.congreso.es/opendata/votaciones), [diputados](https://www.congreso.es/es/opendata/diputados) y [aviso legal](https://www.congreso.es/es/aviso-legal).
@@ -152,6 +162,14 @@ Enlace BOE:
 ```bash
 DB_PATH=transparencia.db .venv/bin/python scripts/enlazar_boe.py --desde 2023-12-19
 ```
+
+Evaluación pareada local, con y sin glosario, para 30 títulos seleccionados de la base:
+
+```bash
+DB_PATH=transparencia.db .venv/bin/python scripts/evaluar_explicaciones.py
+```
+
+El informe `docs/evaluacion_explicaciones.md` deja en blanco la rúbrica humana; el script no modifica la caché de producción y comparte el lock de Ollama con el worker y los lotes.
 
 Antes de migraciones o backfills históricos se crea una copia fechada; mantén además las copias configuradas por `BACKUP_DB_RETENTION`.
 

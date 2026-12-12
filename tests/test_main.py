@@ -32,6 +32,45 @@ class FakeBot:
         self.sent.append(kwargs)
 
 
+def test_explanation_notification_forbidden_removes_temporary_request(
+    tmp_path, monkeypatch
+):
+    from telegram.error import Forbidden
+
+    monkeypatch.setattr(database, "DB_PATH", tmp_path / "forbidden.db")
+    database.init_db()
+    title_hash = "b" * 64
+    database.crear_solicitud_explicacion(77, title_hash, "l:1")
+
+    class BlockedBot:
+        async def send_message(self, **kwargs):
+            raise Forbidden("bot blocked")
+
+    request = database.listar_solicitudes_explicacion(title_hash)[0]
+    delivered = asyncio.run(
+        main._notificar_solicitud_explicacion(BlockedBot(), request, "ok")
+    )
+
+    assert delivered
+    assert database.listar_solicitudes_explicacion(title_hash) == []
+
+
+def test_rejected_explanation_notification_is_fixed_and_has_no_button():
+    bot = FakeBot()
+    request = {"chat_id": 77, "origen": "l:1"}
+
+    delivered = asyncio.run(
+        main._notificar_solicitud_explicacion(bot, request, "rechazado")
+    )
+
+    assert delivered
+    assert bot.sent[0]["text"] == (
+        "No se ha podido generar una explicación automática; "
+        "se mantiene la descripción básica."
+    )
+    assert bot.sent[0]["reply_markup"] is None
+
+
 def test_initial_snapshot_suppresses_history_then_notifies_new_records(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "DB_PATH", tmp_path / "main-test.db")
     database.init_db()

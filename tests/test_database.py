@@ -169,6 +169,36 @@ def test_follow_limits_deduplicates_and_user_data_can_be_deleted(db_path):
     assert database.reservar_aviso(77, "votacion:1")
 
 
+def test_explanation_requests_are_idempotent_shared_by_title_and_temporary(db_path):
+    title_hash = "a" * 64
+    first_id, created = database.crear_solicitud_explicacion(
+        77, title_hash, "l:1"
+    )
+    repeated_id, repeated = database.crear_solicitud_explicacion(
+        77, title_hash, "l:1"
+    )
+    second_chat_id, second_chat_created = database.crear_solicitud_explicacion(
+        88, title_hash, "l:1"
+    )
+    group_id, group_created = database.crear_solicitud_explicacion(
+        -10012345, "c" * 64, "v:2"
+    )
+
+    assert created
+    assert not repeated
+    assert first_id == repeated_id
+    assert second_chat_created
+    assert group_created
+    assert group_id != first_id
+    assert second_chat_id != first_id
+    assert database.contar_solicitudes_pendientes_chat(77) == 1
+    assert len(database.listar_solicitudes_explicacion(title_hash)) == 2
+
+    database.borrar_datos_usuario(77)
+    assert database.solicitud_explicacion_de_chat(77, title_hash) is None
+    assert database.solicitud_explicacion_de_chat(88, title_hash) is not None
+
+
 def test_invalid_date_is_rejected(db_path):
     with pytest.raises(ValueError, match="Fecha no válida"):
         database.guardar_ley(expediente="bad-date", fecha="31/02/2026")
@@ -274,7 +304,7 @@ def test_migration_is_idempotent_and_preserves_laws_subscribers_meta(tmp_path, m
         ).fetchone()[0] == "2026-01-01"
         assert connection.execute(
             "SELECT valor FROM meta WHERE clave='schema_version'"
-        ).fetchone()[0] == "8"
+        ).fetchone()[0] == "10"
         tables = {
             row[0]
             for row in connection.execute(
@@ -714,7 +744,7 @@ def test_11_migracion_desde_copia_v6_de_prueba(tmp_path, monkeypatch):
     with sqlite3.connect(path) as connection:
         assert connection.execute(
             "SELECT valor FROM meta WHERE clave='schema_version'"
-        ).fetchone()[0] == "8"
+        ).fetchone()[0] == "10"
         assert connection.execute(
             "SELECT COUNT(*) FROM sqlite_master "
             "WHERE type='table' AND name='diputados_alias'"

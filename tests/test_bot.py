@@ -1,6 +1,9 @@
 import asyncio
 import html
+import time
 from types import SimpleNamespace
+
+import pytest
 
 import bot
 
@@ -46,18 +49,43 @@ def test_estado_reports_only_counts_and_log(tmp_path, monkeypatch):
     monkeypatch.setattr(bot.database, "listar_normas_sin_boe", lambda: [{}] * 84)
     monkeypatch.setattr(bot.database, "contar_suscriptores", lambda: 1)
     monkeypatch.setattr(bot.database, "contar_seguimientos_totales", lambda: 3)
+    monkeypatch.setattr(
+        bot.database,
+        "estadisticas_explicaciones_titulo",
+        lambda *args: {
+            "ok": 4,
+            "rechazado": 1,
+            "error": 2,
+            "latencia_mediana_s": 3.5,
+            "informes_error": 1,
+        },
+    )
+    monkeypatch.setattr(
+        bot.database,
+        "resumen_solicitudes_explicacion",
+        lambda: {"pendiente": 2, "procesando": 1},
+    )
+    monkeypatch.setattr(bot, "_ollama_is_active", lambda: True)
     message = FakeMessage()
     update = SimpleNamespace(
         effective_chat=SimpleNamespace(id=12345),
         effective_message=message,
     )
 
-    asyncio.run(bot.estado(update, SimpleNamespace()))
+    asyncio.run(
+        bot.estado(
+            update,
+            SimpleNamespace(application=SimpleNamespace(bot_data={})),
+        )
+    )
 
     text = message.sent[0][0]
     assert "Cobertura: 15 votaciones" in text
     assert "Normas sin enlace al BOE: 84" in text
     assert "Suscriptores: 1 · Seguimientos: 3" in text
+    assert "Ollama: activo" in text
+    assert "4 ok · 1 rechazadas · 2 error" in text
+    assert "Latencia mediana: 3.50 s" in text
     assert "fallo sin identificadores" in text
 
 
@@ -467,6 +495,170 @@ def test_vote_meaning_callback_uses_only_the_vote_type_explanation(monkeypatch):
     assert "artículo 86" not in message.text
     assert "Voto telemático" not in message.text
     assert "No vota" in message.text
+
+
+@pytest.mark.parametrize("point", [1, 5])
+def test_point_vote_explanation_callback_uses_direct_fallback(monkeypatch, point):
+    vote = {
+        "id": 15 + point,
+        "sesion": 130,
+        "numero_votacion": point,
+        "titulo": f"III. Proposiciones no de Ley. · Punto {point}.",
+        "titulo_iniciativa": None,
+        "tipo_votacion": "Proposición no de Ley",
+    }
+
+    class Client:
+        model = "gemma3:4b"
+
+        def generate(self, *args, **kwargs):
+            pytest.fail("Los puntos sin título de iniciativa nunca llaman al modelo.")
+
+    monkeypatch.setattr(bot.database, "get_meta", lambda key: None)
+    monkeypatch.setattr(
+        bot.database, "obtener_votacion_por_id", lambda vote_id: vote
+    )
+    monkeypatch.setattr(bot.explicacion_titulos, "OllamaTituloClient", Client)
+    monkeypatch.setattr(bot.config, "EXPLICACION_ACTIVO", True)
+    message = FakeMessage()
+    query = FakeCallbackQuery(f"v:exp:{vote['id']}", message)
+    context = SimpleNamespace(
+        chat_data={},
+        user_data={},
+        application=SimpleNamespace(bot_data={}),
+    )
+
+    asyncio.run(
+        bot.callback_handler(SimpleNamespace(callback_query=query), context)
+    )
+
+    assert "El título de la iniciativa no está disponible." in message.text
+    assert f"Esta es la votación del punto {point}." in message.text
+
+
+def test_explanation_request_callback_is_idempotent(monkeypatch):
+    class Client:
+        model = "gemma3:4b"
+
+    class Query:
+        def __init__(self):
+            self.answers = []
+
+        async def answer(self, text=None):
+            self.answers.append(text)
+
+    law = {
+        "id": 4,
+        "titulo": "Ley sobre una materia",
+        "estado": "Leyes",
+        "fecha": "2026-12-01",
+    }
+    persisted = {}
+    created = []
+    queued = set()
+
+    class Worker:
+        async def enqueue(self, item, **kwargs):
+            queued.add(item.hash)
+            return True
+
+    monkeypatch.setattr(bot.explicacion_titulos, "OllamaTituloClient", Client)
+    monkeypatch.setattr(
+        bot.explicacion_titulos, "cargar_glosario", lambda: ("g1", ())
+    )
+    monkeypatch.setattr(
+        bot.database, "obtener_norma_por_id", lambda law_id: law
+    )
+    monkeypatch.setattr(
+        bot.database, "obtener_explicacion_titulo", lambda *args: None
+    )
+    monkeypatch.setattr(
+        bot.database,
+        "solicitud_explicacion_de_chat",
+        lambda chat_id, title_hash: persisted.get((chat_id, title_hash)),
+    )
+    monkeypatch.setattr(bot.database, "contar_solicitudes_pendientes_chat", lambda chat: 0)
+
+    def create(chat_id, title_hash, origin):
+        created.append((chat_id, title_hash, origin))
+        persisted[(chat_id, title_hash)] = {"id": 20, "origen": origin}
+        return 20, True
+
+    monkeypatch.setattr(bot.database, "crear_solicitud_explicacion", create)
+
+    async def finish(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(bot, "_finish_explanation_screen", finish)
+    context = SimpleNamespace(
+        application=SimpleNamespace(bot_data={"explanation_worker": Worker()}),
+        user_data={},
+    )
+    update = SimpleNamespace(effective_chat=SimpleNamespace(id=77))
+    query = Query()
+
+    async def run():
+        await bot._request_explanation_callback(
+            update, context, query, "l", 4
+        )
+        await bot._request_explanation_callback(
+            update, context, query, "l", 4
+        )
+
+    asyncio.run(run())
+    assert len(created) == 1
+    assert len(queued) == 1
+    assert query.answers == [
+        "Te avisaré aquí cuando esté lista.",
+        "Te avisaré aquí cuando esté lista.",
+    ]
+
+
+def test_explanation_request_hourly_quota_blocks_new_rows(monkeypatch):
+    class Client:
+        model = "gemma3:4b"
+
+    class Query:
+        async def answer(self, text=None):
+            self.answer_text = text
+
+    law = {
+        "id": 4,
+        "titulo": "Ley sobre una materia",
+        "estado": "Leyes",
+        "fecha": "2026-12-01",
+    }
+    monkeypatch.setattr(bot.config, "EXPLICACION_MAX_POR_CHAT_HORA", 2)
+    monkeypatch.setattr(bot.explicacion_titulos, "OllamaTituloClient", Client)
+    monkeypatch.setattr(
+        bot.explicacion_titulos, "cargar_glosario", lambda: ("g1", ())
+    )
+    monkeypatch.setattr(bot.database, "obtener_norma_por_id", lambda law_id: law)
+    monkeypatch.setattr(
+        bot.database, "obtener_explicacion_titulo", lambda *args: None
+    )
+    monkeypatch.setattr(
+        bot.database, "solicitud_explicacion_de_chat", lambda *args: None
+    )
+    monkeypatch.setattr(bot.database, "contar_solicitudes_pendientes_chat", lambda chat: 0)
+    monkeypatch.setattr(
+        bot.database,
+        "crear_solicitud_explicacion",
+        lambda *args: pytest.fail("La cuota debe impedir la persistencia."),
+    )
+    context = SimpleNamespace(
+        application=SimpleNamespace(bot_data={
+            "explanation_request_history": {77: [time.time() - 10, time.time() - 5]}
+        }),
+        user_data={},
+    )
+    update = SimpleNamespace(effective_chat=SimpleNamespace(id=77))
+    query = Query()
+
+    asyncio.run(
+        bot._request_explanation_callback(update, context, query, "l", 4)
+    )
+    assert "límite de solicitudes por hora" in query.answer_text
 
 
 def test_deputy_profile_callback_paginates_latest_ten_votes(monkeypatch):

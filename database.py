@@ -1,8 +1,11 @@
 """SQLite persistence for parliamentary laws, votes, subscribers, and metadata."""
 
 import sqlite3
+import logging
 import re
 import unicodedata
+import hashlib
+import json
 from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -21,6 +24,7 @@ from categorias import categoria_norma, tipo_votacion
 from referencias import extraer_referencia, normalizar_busqueda
 
 DB_PATH: str | Path = DEFAULT_DB_PATH
+LOGGER = logging.getLogger(__name__)
 
 _DEMO_LAW = {
     "expediente": "demo:ley-iniciativa",
@@ -229,7 +233,7 @@ def _backup_before_migration(path: Path) -> None:
                     version = int(row[0])
                 except (TypeError, ValueError):
                     version = 0
-    if version >= 8:
+    if version >= 10:
         return
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -237,12 +241,70 @@ def _backup_before_migration(path: Path) -> None:
     if backup_path.exists():
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
         backup_path = path.with_name(f"{path.name}.{timestamp}.bak")
-    with sqlite3.connect(path) as source, sqlite3.connect(backup_path) as backup:
-        source.backup(backup)
+    with closing(sqlite3.connect(path)) as source:
+        checkpoint = source.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+        if checkpoint and checkpoint[0]:
+            raise RuntimeError("No se pudo completar wal_checkpoint(TRUNCATE).")
+        before = _logical_database_sums(source)
+        with closing(sqlite3.connect(backup_path)) as backup:
+            source.backup(backup)
+            integrity = backup.execute("PRAGMA integrity_check").fetchone()
+            after = _logical_database_sums(backup)
+        if integrity is None or integrity[0] != "ok" or before != after:
+            raise RuntimeError(
+                f"La copia SQLite no pasó la verificación lógica: {backup_path}"
+            )
+
+
+def _logical_database_sums(connection: sqlite3.Connection) -> dict[str, tuple[int, str]]:
+    result: dict[str, tuple[int, str]] = {}
+    tables = connection.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' "
+        "AND name NOT LIKE 'sqlite_%' ORDER BY name"
+    ).fetchall()
+    for (table,) in tables:
+        escaped = table.replace('"', '""')
+        cursor = connection.execute(f'SELECT * FROM "{escaped}"')
+        serialized_rows = []
+        for row in cursor:
+            values = [
+                value.hex() if isinstance(value, bytes) else value
+                for value in row
+            ]
+            serialized_rows.append(
+                json.dumps(
+                    values,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                    default=str,
+                )
+            )
+        digest = hashlib.sha256()
+        for serialized in sorted(serialized_rows):
+            digest.update(serialized.encode("utf-8"))
+            digest.update(b"\n")
+        result[table] = (len(serialized_rows), digest.hexdigest())
+    return result
 
 
 def _column_names(connection: sqlite3.Connection, table: str) -> set[str]:
     return {row["name"] for row in connection.execute(f"PRAGMA table_info({table})")}
+
+
+def _actualizar_schema_version(connection: sqlite3.Connection, version: int) -> None:
+    row = connection.execute(
+        "SELECT valor FROM meta WHERE clave='schema_version'"
+    ).fetchone()
+    try:
+        current = int(row[0]) if row else 0
+    except (TypeError, ValueError):
+        current = 0
+    if current < version:
+        connection.execute(
+            "INSERT INTO meta(clave,valor) VALUES('schema_version',?) "
+            "ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor",
+            (str(version),),
+        )
 
 
 def migrar_db(db_path: str | Path | None = None) -> None:
@@ -493,6 +555,10 @@ def migrar_db(db_path: str | Path | None = None) -> None:
         )
         _revalidar_detalles_guardados(connection)
 
+        _migrar_v7(connection)
+        _migrar_v8(connection)
+        _migrar_v9(connection)
+        _migrar_v10(connection)
         count = connection.execute(
             "SELECT (SELECT COUNT(*) FROM leyes) + "
             "(SELECT COUNT(*) FROM votaciones)"
@@ -501,8 +567,6 @@ def migrar_db(db_path: str | Path | None = None) -> None:
             _guardar_ley(connection, _DEMO_LAW)
             for vote in _DEMO_VOTES:
                 _guardar_votacion(connection, vote)
-        _migrar_v7(connection)
-        _migrar_v8(connection)
         _ensure_diputados_alias(connection)
         _completar_metadatos_votaciones(connection)
         _rellenar_votacion_norma_alta_confianza(connection)
@@ -511,10 +575,7 @@ def migrar_db(db_path: str | Path | None = None) -> None:
 def _migrar_v7(connection: sqlite3.Connection) -> None:
     """Migrate the nominal model to schema v7 in one transaction."""
     if _column_names(connection, "votaciones") and "sesion_id" in _column_names(connection, "votaciones"):
-        connection.execute(
-            "INSERT INTO meta(clave, valor) VALUES('schema_version','7') "
-            "ON CONFLICT(clave) DO UPDATE SET valor='7'"
-        )
+        _actualizar_schema_version(connection, 7)
         return
 
     connection.execute("PRAGMA foreign_keys=ON")
@@ -905,10 +966,9 @@ def _migrar_v7(connection: sqlite3.Connection) -> None:
         "UPDATE diputados SET revision='por_revisar' "
         "WHERE nombre_normalizado='cuesta rodriguez maria del socorro'"
     )
-    connection.execute(
-        "INSERT INTO meta(clave,valor) VALUES('schema_version','7') "
-        "ON CONFLICT(clave) DO UPDATE SET valor='7'"
-    )
+    _actualizar_schema_version(connection, 7)
+
+
 def _migrar_v8(connection: sqlite3.Connection) -> None:
     """Add BOE text, generated-summary, and anonymous error-report storage."""
     connection.executescript(
@@ -957,10 +1017,145 @@ def _migrar_v8(connection: sqlite3.Connection) -> None:
         );
         """
     )
-    connection.execute(
-        "INSERT INTO meta(clave,valor) VALUES('schema_version','8') "
-        "ON CONFLICT(clave) DO UPDATE SET valor='8'"
+    _actualizar_schema_version(connection, 8)
+
+
+def _migrar_v9(connection: sqlite3.Connection) -> None:
+    """Persist initiative titles and cache title-only model explanations."""
+    if "titulo_iniciativa" not in _column_names(connection, "votaciones"):
+        connection.execute("ALTER TABLE votaciones ADD COLUMN titulo_iniciativa TEXT")
+    connection.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS explicaciones_titulo (
+            id INTEGER PRIMARY KEY,
+            texto_hash TEXT NOT NULL,
+            titulo_normalizado TEXT NOT NULL,
+            contexto TEXT NOT NULL,
+            modelo TEXT NOT NULL,
+            prompt_version TEXT NOT NULL,
+            glosario_version TEXT NOT NULL,
+            contenido TEXT NOT NULL DEFAULT '',
+            estado TEXT NOT NULL CHECK(estado IN ('ok','rechazado','error')),
+            motivo_rechazo TEXT,
+            comprobaciones_fallidas TEXT NOT NULL DEFAULT '[]',
+            generado_en TEXT NOT NULL,
+            duracion_s REAL NOT NULL CHECK(duracion_s >= 0),
+            UNIQUE(texto_hash, modelo, prompt_version, glosario_version)
+        );
+        CREATE INDEX IF NOT EXISTS idx_explicaciones_titulo_estado
+            ON explicaciones_titulo(estado, generado_en DESC);
+        CREATE TABLE IF NOT EXISTS explicaciones_avisos_error (
+            id INTEGER PRIMARY KEY,
+            explicacion_id INTEGER NOT NULL,
+            creado_en TEXT NOT NULL,
+            FOREIGN KEY(explicacion_id) REFERENCES explicaciones_titulo(id)
+                ON DELETE CASCADE
+        );
+        """
     )
+    _backfill_titulos_iniciativa(connection)
+    _actualizar_schema_version(connection, 9)
+
+
+def _migrar_v10(connection: sqlite3.Connection) -> None:
+    """Persist temporary per-chat requests for title explanations."""
+    connection.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS explicaciones_solicitudes (
+            id INTEGER PRIMARY KEY,
+            chat_id INTEGER NOT NULL,
+            texto_hash TEXT NOT NULL,
+            origen TEXT NOT NULL,
+            creado_en TEXT NOT NULL,
+            estado TEXT NOT NULL DEFAULT 'pendiente'
+                CHECK(estado IN ('pendiente','procesando')),
+            UNIQUE(chat_id, texto_hash)
+        );
+        CREATE INDEX IF NOT EXISTS idx_explicaciones_solicitudes_pendientes
+            ON explicaciones_solicitudes(estado, creado_en);
+        CREATE INDEX IF NOT EXISTS idx_explicaciones_solicitudes_hash
+            ON explicaciones_solicitudes(texto_hash, creado_en);
+        """
+    )
+    connection.execute(
+        "UPDATE explicaciones_solicitudes SET estado='pendiente' "
+        "WHERE estado='procesando'"
+    )
+    _actualizar_schema_version(connection, 10)
+
+
+def _backfill_titulos_iniciativa(connection: sqlite3.Connection) -> None:
+    import json
+
+    cache_dir = Path(__file__).resolve().parent / "data" / "cache" / "votaciones"
+    if cache_dir.is_dir():
+        for cache_file in sorted(cache_dir.glob("*.json")):
+            try:
+                payload = json.loads(cache_file.read_text(encoding="utf-8"))
+                info = payload.get("informacion", {})
+                if not isinstance(info, dict):
+                    continue
+                title = info.get("textoExpediente")
+                if not isinstance(title, str) or not title.strip():
+                    continue
+                session = info.get("sesion")
+                number = info.get("numeroVotacion")
+                if session is None or number is None:
+                    continue
+                connection.execute(
+                    "UPDATE votaciones SET titulo_iniciativa=? "
+                    "WHERE sesion=? AND numero_votacion=? "
+                    "AND (titulo_iniciativa IS NULL OR titulo_iniciativa='')",
+                    (re.sub(r"\s+", " ", title).strip(), int(session), int(number)),
+                )
+            except (
+                OSError,
+                json.JSONDecodeError,
+                AttributeError,
+                TypeError,
+                ValueError,
+            ) as exc:
+                LOGGER.warning(
+                    "No se pudo usar la caché local %s para el título de iniciativa: %s",
+                    cache_file.name,
+                    exc,
+                )
+                continue
+
+    heading_re = re.compile(
+        r"^(?:punto\s+(?:[ivxlcdm]+|\d+|(?:u|ú)nico)\.?|"
+        r"votaci[oó]n\s+separada\s+por\s+puntos\.?)$",
+        re.IGNORECASE,
+    )
+    for row in connection.execute(
+        "SELECT id,titulo FROM votaciones "
+        "WHERE titulo_iniciativa IS NULL OR titulo_iniciativa=''"
+    ).fetchall():
+        parts = [part.strip() for part in str(row["titulo"] or "").split(" · ")]
+        candidates = []
+        for index, part in enumerate(parts):
+            if heading_re.fullmatch(part) or re.match(
+                r"^[IVXLCDM]+\.\s+", part, re.IGNORECASE
+            ):
+                continue
+            if re.match(r"^punto\s+(?:u|ú)nico\.?\s*", part, re.IGNORECASE) and any(
+                not heading_re.fullmatch(later) for later in parts[index + 1:]
+            ):
+                continue
+            candidates.append(part)
+        if len(candidates) < len(parts) and candidates:
+            initiative = candidates[-1]
+            initiative = re.sub(
+                r"\s*\(Pública por llamamiento\)\s*$",
+                "",
+                initiative,
+                flags=re.IGNORECASE,
+            ).strip()
+            if not re.fullmatch(r"punto\s+\d+\.?", initiative, re.IGNORECASE):
+                connection.execute(
+                    "UPDATE votaciones SET titulo_iniciativa=? WHERE id=?",
+                    (initiative, row["id"]),
+                )
 
 
 def _values(record: Mapping[str, Any] | None, fields: tuple[str, ...], kwargs: dict[str, Any]) -> dict[str, Any]:
@@ -1122,17 +1317,21 @@ def _guardar_votacion(connection: sqlite3.Connection, values: Mapping[str, Any])
         """
         INSERT INTO votaciones (
             legislatura, sesion, numero_votacion, sesion_id, fecha, expediente, titulo,
+            titulo_iniciativa,
             si, no, abstenciones, no_votan, presentes, resultado,
             referencia, tipo_votacion,
             pdf_url, detalle_pdf_url, diario_url, xml_url, json_url, zip_url,
             detalle_estado, detalle_intentos, detalle_error,
             detalle_ultimo_intento, es_demo, actualizado_en
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(legislatura, sesion, numero_votacion) DO UPDATE SET
             sesion_id = excluded.sesion_id,
             fecha = excluded.fecha,
             expediente = excluded.expediente,
             titulo = excluded.titulo,
+            titulo_iniciativa = COALESCE(
+                excluded.titulo_iniciativa, votaciones.titulo_iniciativa
+            ),
             si = excluded.si,
             no = excluded.no,
             abstenciones = excluded.abstenciones,
@@ -1167,6 +1366,7 @@ def _guardar_votacion(connection: sqlite3.Connection, values: Mapping[str, Any])
             _normalize_date(values.get("fecha")),
             values.get("expediente"),
             values.get("titulo"),
+            values.get("titulo_iniciativa"),
             values.get("si"),
             values.get("no"),
             values.get("abstenciones"),
@@ -1365,6 +1565,12 @@ def guardar_detalle_votacion(
         ).fetchone()
         if vote is None:
             raise ValueError(f"No existe la votación interna {votacion_id}")
+        initiative_title = detalle.get("titulo_iniciativa")
+        if isinstance(initiative_title, str) and initiative_title.strip():
+            connection.execute(
+                "UPDATE votaciones SET titulo_iniciativa=? WHERE id=?",
+                (re.sub(r"\s+", " ", initiative_title).strip(), votacion_id),
+            )
         reason = _detalle_guardado_inconsistencia(detalle, dict(vote))
         if reason:
             raise ValueError(reason)
@@ -2646,11 +2852,236 @@ def norma_seguida_de_votacion(chat_id: int, votacion_id: int) -> int | None:
 
 
 def borrar_datos_usuario(chat_id: int) -> None:
-    """Remove all per-chat subscriptions, follows, and notification history."""
+    """Remove per-chat subscriptions, follows, notification history and requests."""
     with _connection() as connection:
         connection.execute("DELETE FROM suscriptores WHERE chat_id = ?", (chat_id,))
         connection.execute("DELETE FROM seguimientos WHERE chat_id = ?", (chat_id,))
         connection.execute("DELETE FROM avisos_enviados WHERE chat_id = ?", (chat_id,))
+        if "explicaciones_solicitudes" in {
+            row["name"]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }:
+            connection.execute(
+                "DELETE FROM explicaciones_solicitudes WHERE chat_id = ?",
+                (chat_id,),
+            )
+
+
+def crear_solicitud_explicacion(
+    chat_id: int,
+    texto_hash: str,
+    origen: str,
+) -> tuple[int, bool]:
+    if (
+        not isinstance(chat_id, int)
+        or isinstance(chat_id, bool)
+        or chat_id == 0
+        or not -(2**63) <= chat_id <= 2**63 - 1
+        or not re.fullmatch(r"[0-9a-f]{64}", texto_hash)
+    ):
+        raise ValueError("Identidad de solicitud no válida.")
+    if re.fullmatch(r"[lv]:[1-9]\d*", origen) is None:
+        raise ValueError("Origen de solicitud no válido.")
+    with _connection() as connection:
+        cursor = connection.execute(
+            """
+            INSERT OR IGNORE INTO explicaciones_solicitudes(
+                chat_id,texto_hash,origen,creado_en,estado
+            ) VALUES(?,?,?,?, 'pendiente')
+            """,
+            (chat_id, texto_hash, origen, _now_iso()),
+        )
+        row = connection.execute(
+            "SELECT id FROM explicaciones_solicitudes "
+            "WHERE chat_id=? AND texto_hash=?",
+            (chat_id, texto_hash),
+        ).fetchone()
+    if row is None:
+        raise RuntimeError("No se pudo guardar la solicitud de explicación.")
+    return int(row["id"]), cursor.rowcount > 0
+
+
+def listar_solicitudes_explicacion(
+    texto_hash: str | None = None,
+) -> list[dict[str, Any]]:
+    with _connection() as connection:
+        if texto_hash is None:
+            rows = connection.execute(
+                "SELECT * FROM explicaciones_solicitudes "
+                "ORDER BY creado_en,id"
+            ).fetchall()
+        else:
+            rows = connection.execute(
+                "SELECT * FROM explicaciones_solicitudes "
+                "WHERE texto_hash=? ORDER BY creado_en,id",
+                (texto_hash,),
+            ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def listar_solicitudes_pendientes_explicacion() -> list[dict[str, Any]]:
+    with _connection() as connection:
+        rows = connection.execute(
+            "SELECT * FROM explicaciones_solicitudes "
+            "WHERE estado='pendiente' ORDER BY creado_en,id"
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def actualizar_estado_solicitud_explicacion(
+    solicitud_id: int,
+    estado: str,
+) -> None:
+    if estado not in {"pendiente", "procesando"}:
+        raise ValueError("Estado de solicitud no válido.")
+    with _connection() as connection:
+        cursor = connection.execute(
+            "UPDATE explicaciones_solicitudes SET estado=? WHERE id=?",
+            (estado, solicitud_id),
+        )
+        if cursor.rowcount == 0:
+            raise ValueError(f"No existe la solicitud {solicitud_id}.")
+
+
+def borrar_solicitud_explicacion(solicitud_id: int) -> None:
+    with _connection() as connection:
+        connection.execute(
+            "DELETE FROM explicaciones_solicitudes WHERE id=?",
+            (solicitud_id,),
+        )
+
+
+def actualizar_solicitudes_hash_explicacion(
+    texto_hash: str,
+    estado: str,
+) -> None:
+    if estado not in {"pendiente", "procesando"}:
+        raise ValueError("Estado de solicitud no válido.")
+    with _connection() as connection:
+        connection.execute(
+            "UPDATE explicaciones_solicitudes SET estado=? WHERE texto_hash=?",
+            (estado, texto_hash),
+        )
+
+
+def restablecer_solicitudes_explicacion() -> None:
+    with _connection() as connection:
+        connection.execute(
+            "UPDATE explicaciones_solicitudes SET estado='pendiente' "
+            "WHERE estado='procesando'"
+        )
+
+
+def borrar_solicitudes_explicacion_hash(texto_hash: str) -> int:
+    with _connection() as connection:
+        cursor = connection.execute(
+            "DELETE FROM explicaciones_solicitudes WHERE texto_hash=?",
+            (texto_hash,),
+        )
+        return cursor.rowcount
+
+
+def caducar_solicitudes_explicacion(
+    caducadas_antes: str,
+) -> list[dict[str, Any]]:
+    expired = listar_solicitudes_explicacion_caducadas(caducadas_antes)
+    if expired:
+        with _connection() as connection:
+            connection.executemany(
+                "DELETE FROM explicaciones_solicitudes WHERE id=?",
+                ((int(row["id"]),) for row in expired),
+            )
+    return expired
+
+
+def listar_solicitudes_explicacion_caducadas(
+    caducadas_antes: str,
+) -> list[dict[str, Any]]:
+    with _connection() as connection:
+        rows = connection.execute(
+            "SELECT * FROM explicaciones_solicitudes "
+            "WHERE creado_en < ? ORDER BY creado_en,id",
+            (caducadas_antes,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def resumen_solicitudes_explicacion() -> dict[str, int]:
+    with _connection() as connection:
+        rows = connection.execute(
+            "SELECT estado,COUNT(*) AS n FROM explicaciones_solicitudes "
+            "GROUP BY estado"
+        ).fetchall()
+    result = {"pendiente": 0, "procesando": 0}
+    result.update({str(row["estado"]): int(row["n"]) for row in rows})
+    return result
+
+
+def solicitud_explicacion_de_chat(
+    chat_id: int,
+    texto_hash: str,
+) -> dict[str, Any] | None:
+    with _connection() as connection:
+        row = connection.execute(
+            "SELECT * FROM explicaciones_solicitudes "
+            "WHERE chat_id=? AND texto_hash=?",
+            (chat_id, texto_hash),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def contar_solicitudes_pendientes_chat(chat_id: int) -> int:
+    with _connection() as connection:
+        return int(
+            connection.execute(
+                "SELECT COUNT(*) FROM explicaciones_solicitudes "
+                "WHERE chat_id=?",
+                (chat_id,),
+            ).fetchone()[0]
+        )
+
+
+def estadisticas_explicaciones_titulo(
+    modelo: str,
+    prompt_version: str,
+    glosario_version: str,
+) -> dict[str, Any]:
+    with _connection() as connection:
+        rows = connection.execute(
+            "SELECT estado,duracion_s FROM explicaciones_titulo "
+            "WHERE modelo=? AND prompt_version=? AND glosario_version=?",
+            (modelo, prompt_version, glosario_version),
+        ).fetchall()
+        errors = int(
+            connection.execute(
+                "SELECT COUNT(*) FROM explicaciones_avisos_error "
+                "WHERE explicacion_id IN (SELECT id FROM explicaciones_titulo "
+                "WHERE modelo=? AND prompt_version=? AND glosario_version=?)",
+                (modelo, prompt_version, glosario_version),
+            ).fetchone()[0]
+        )
+    totals = {"ok": 0, "rechazado": 0, "error": 0}
+    durations = []
+    for row in rows:
+        status = str(row["estado"])
+        if status in totals:
+            totals[status] += 1
+        if row["duracion_s"] is not None:
+            durations.append(float(row["duracion_s"]))
+    durations.sort()
+    middle = len(durations) // 2
+    median = (
+        durations[middle]
+        if len(durations) % 2
+        else (durations[middle - 1] + durations[middle]) / 2
+    ) if durations else None
+    return {
+        **totals,
+        "latencia_mediana_s": median,
+        "informes_error": errors,
+    }
 
 
 def reservar_aviso(chat_id: int, evento_clave: str) -> bool:
@@ -2923,3 +3354,88 @@ def obtener_normas_con_boe(
             (limit, offset),
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+def obtener_explicacion_titulo(
+    texto_hash: str,
+    modelo: str,
+    prompt_version: str,
+    glosario_version: str,
+) -> dict[str, Any] | None:
+    with _connection() as connection:
+        row = connection.execute(
+            """
+            SELECT * FROM explicaciones_titulo
+            WHERE texto_hash=? AND modelo=? AND prompt_version=?
+              AND glosario_version=?
+            """,
+            (texto_hash, modelo, prompt_version, glosario_version),
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def guardar_explicacion_titulo(record: Mapping[str, Any]) -> None:
+    required = (
+        "texto_hash",
+        "titulo_normalizado",
+        "contexto",
+        "modelo",
+        "prompt_version",
+        "glosario_version",
+        "contenido",
+        "estado",
+        "motivo_rechazo",
+        "comprobaciones_fallidas",
+        "generado_en",
+        "duracion_s",
+    )
+    missing = [field for field in required if field not in record]
+    if missing:
+        raise ValueError(f"Faltan campos de explicación: {', '.join(missing)}.")
+    if record["estado"] not in {"ok", "rechazado", "error"}:
+        raise ValueError("Estado de explicación no válido.")
+    with _connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO explicaciones_titulo(
+                texto_hash,titulo_normalizado,contexto,modelo,prompt_version,
+                glosario_version,contenido,estado,motivo_rechazo,
+                comprobaciones_fallidas,generado_en,duracion_s
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(texto_hash,modelo,prompt_version,glosario_version)
+            DO UPDATE SET
+                titulo_normalizado=excluded.titulo_normalizado,
+                contexto=excluded.contexto,
+                contenido=excluded.contenido,
+                estado=excluded.estado,
+                motivo_rechazo=excluded.motivo_rechazo,
+                comprobaciones_fallidas=excluded.comprobaciones_fallidas,
+                generado_en=excluded.generado_en,
+                duracion_s=excluded.duracion_s
+            """,
+            tuple(record[field] for field in required),
+        )
+
+
+def registrar_error_explicacion(explicacion_id: int) -> None:
+    with _connection() as connection:
+        exists = connection.execute(
+            "SELECT 1 FROM explicaciones_titulo WHERE id=?",
+            (explicacion_id,),
+        ).fetchone()
+        if exists is None:
+            raise ValueError(f"No existe la explicación {explicacion_id}.")
+        connection.execute(
+            "INSERT INTO explicaciones_avisos_error(explicacion_id,creado_en) "
+            "VALUES(?,?)",
+            (explicacion_id, _now_iso()),
+        )
+
+
+def contar_errores_explicaciones() -> int:
+    with _connection() as connection:
+        return int(
+            connection.execute(
+                "SELECT COUNT(*) FROM explicaciones_avisos_error"
+            ).fetchone()[0]
+        )

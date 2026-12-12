@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import sqlite3
+from urllib.error import URLError
+from urllib.request import urlopen
 from datetime import datetime, timezone, date, timedelta
 from typing import Any
 
@@ -17,7 +19,10 @@ import config
 import database
 import scraper
 import teclados
+from explicacion_service import ExplicacionWorker, item_para_votacion
 from bot import configurar_handlers
+from explicacion_prompts import PROMPT_VERSION
+from explicacion_titulos import cargar_glosario
 from scripts.backup_db import backup_database
 from decision import (
     construir_aviso,
@@ -36,6 +41,87 @@ CONGRESO_LAST_FAILURE = "congreso_ultimo_fallo"
 CONGRESO_CONSECUTIVE_403 = "congreso_403_consecutivos"
 CONGRESO_NEXT_RETRY = "congreso_proximo_reintento"
 CONGRESO_BLOCK_REFERENCE = "congreso_bloqueo_referencia"
+
+
+def _votacion_tiene_explicacion_guardada(vote: dict[str, Any]) -> bool:
+    item = item_para_votacion(vote)
+    if item.respaldo_directo:
+        return False
+    glossary_version, _ = cargar_glosario()
+    record = database.obtener_explicacion_titulo(
+        item.hash,
+        config.OLLAMA_MODEL,
+        PROMPT_VERSION,
+        glossary_version,
+    )
+    return bool(record and record.get("estado") == "ok")
+
+
+def _ollama_is_active() -> bool:
+    try:
+        with urlopen(f"{config.OLLAMA_URL}/api/tags", timeout=1.5) as response:
+            return response.status == 200
+    except (OSError, URLError, TimeoutError):
+        return False
+
+
+async def _notificar_solicitud_explicacion(
+    bot: Bot,
+    request: dict[str, Any],
+    outcome: str,
+) -> bool:
+    chat_id = int(request["chat_id"])
+    if outcome == "ok":
+        text = "La explicación automática solicitada ya está disponible."
+        markup = teclados.aviso_explicacion(str(request.get("origen") or ""))
+    elif outcome == "rechazado":
+        text = (
+            "No se ha podido generar una explicación automática; "
+            "se mantiene la descripción básica."
+        )
+        markup = None
+    elif outcome == "error":
+        text = (
+            "No se ha podido generar una explicación automática; "
+            "se mantiene la descripción básica."
+        )
+        markup = None
+    elif outcome == "caducada":
+        text = (
+            "La solicitud ha caducado y no se ha generado una explicación "
+            "automática; se mantiene la descripción básica."
+        )
+        markup = None
+    else:
+        raise ValueError(f"Resultado de solicitud desconocido: {outcome!r}.")
+    try:
+        await bot.send_message(
+            chat_id=chat_id,
+            text=text,
+            reply_markup=markup,
+            disable_web_page_preview=True,
+        )
+    except Forbidden as exc:
+        LOGGER.info(
+            "El chat_id %s bloqueó el bot; se borran solicitudes temporales: %s",
+            chat_id,
+            exc,
+        )
+        try:
+            await asyncio.to_thread(database.borrar_datos_usuario, chat_id)
+        except sqlite3.Error:
+            LOGGER.exception(
+                "No se pudieron borrar datos del chat_id %s tras Forbidden",
+                chat_id,
+            )
+        return True
+    except (TelegramError, OSError, ValueError):
+        LOGGER.exception(
+            "No se pudo notificar el resultado de una solicitud al chat_id %s",
+            chat_id,
+        )
+        return False
+    return True
 
 
 def _backoff_seconds(consecutive_403: int) -> int:
@@ -186,6 +272,10 @@ async def _notify_events(
                     await _release_failed_claim(chat_id, event_key)
                     continue
                 try:
+                    explanation_available = await asyncio.to_thread(
+                        _votacion_tiene_explicacion_guardada,
+                        vote,
+                    )
                     await bot.send_message(
                         chat_id=chat_id,
                         text=construir_aviso_votacion(event, bool(followed_norm_id)),
@@ -195,6 +285,7 @@ async def _notify_events(
                             int(vote["id"]),
                             followed_norm_id or (int(norm["id"]) if norm else None),
                             bool(followed_norm_id),
+                            mostrar_explicacion=explanation_available,
                         ),
                     )
                 except Forbidden as exc:
@@ -481,7 +572,10 @@ async def _notify_boe_publications(
     await _notify_events(bot, events)
 
 
-async def actualizar_datos(bot: Bot) -> bool:
+async def actualizar_datos(
+    bot: Bot,
+    explanation_worker: ExplicacionWorker | None = None,
+) -> bool:
     """Fetch once, persist available sources, and notify only post-baseline changes."""
     next_retry = await asyncio.to_thread(database.get_meta, CONGRESO_NEXT_RETRY)
     if next_retry:
@@ -554,6 +648,11 @@ async def actualizar_datos(bot: Bot) -> bool:
     except (OSError, ValueError, sqlite3.Error):
         LOGGER.exception("No se pudieron guardar los registros recibidos")
         return False
+    if explanation_worker is not None and config.EXPLICACION_ACTIVO:
+        try:
+            await explanation_worker.enqueue_after_update()
+        except (OSError, sqlite3.Error, ValueError):
+            LOGGER.exception("No se pudieron encolar explicaciones de títulos nuevos")
 
     await asyncio.to_thread(registrar_exito_congreso)
 
@@ -590,11 +689,24 @@ async def actualizar_datos(bot: Bot) -> bool:
 
 
 async def _scheduled_update(context: CallbackContext[Any, Any, Any, Any]) -> None:
-    await actualizar_datos(context.bot)
+    await actualizar_datos(
+        context.bot,
+        context.application.bot_data.get("explanation_worker"),
+    )
 
 
 async def _post_init(application: Application) -> None:
     await asyncio.to_thread(database.init_db)
+    if config.EXPLICACION_ACTIVO:
+        worker = ExplicacionWorker(
+            request_notifier=lambda request, outcome: _notificar_solicitud_explicacion(
+                application.bot,
+                request,
+                outcome,
+            )
+        )
+        application.bot_data["explanation_worker"] = worker
+        worker.start()
     LOGGER.info("Base de datos lista; actualización inicial diferida al intervalo configurado")
 
 
@@ -611,6 +723,9 @@ async def _scheduled_backup(context: CallbackContext[Any, Any, Any, Any]) -> Non
 
 
 async def _post_shutdown(application: Application) -> None:
+    worker = application.bot_data.get("explanation_worker")
+    if worker is not None:
+        await worker.stop()
     LOGGER.info("Bot detenido correctamente")
 
 

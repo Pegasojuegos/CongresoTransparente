@@ -13,10 +13,57 @@ sys.path.insert(0, str(ROOT))
 
 import config
 import database
+import explicacion_titulos
 import presentacion
 import teclados
+from explicacion_prompts import PROMPT_VERSION
+from explicacion_service import _point_number
 
 LOGGER = logging.getLogger("preview_pantallas")
+
+
+def _saved_or_fallback(
+    title: str,
+    context: str,
+    *,
+    vote: bool = False,
+    point: int | None = None,
+) -> tuple[explicacion_titulos.ResultadoExplicacion, str | None]:
+    glossary_version, glossary = explicacion_titulos.cargar_glosario()
+    normalized = explicacion_titulos.normalizar_titulo(title)
+    record = database.obtener_explicacion_titulo(
+        explicacion_titulos.hash_titulo(normalized),
+        config.OLLAMA_MODEL,
+        PROMPT_VERSION,
+        glossary_version,
+    )
+    definitions = explicacion_titulos.definiciones_aplicables(normalized, glossary)
+    if record and record.get("estado") == "ok":
+        return (
+            explicacion_titulos.ResultadoExplicacion(
+                contenido=str(record["contenido"]),
+                estado="ok",
+                modelo=config.OLLAMA_MODEL,
+                definiciones=definitions,
+            ),
+            record.get("generado_en"),
+        )
+    return (
+        explicacion_titulos.ResultadoExplicacion(
+            contenido=explicacion_titulos.generar_respaldo(
+                normalized,
+                context,
+                definitions,
+                votacion=vote,
+                numero_punto=point,
+            ),
+            estado=str(record.get("estado")) if record else "respaldo",
+            modelo=None,
+            definiciones=definitions,
+            motivo=record.get("motivo_rechazo") if record else None,
+        ),
+        record.get("generado_en") if record else None,
+    )
 
 
 def _show(
@@ -79,6 +126,21 @@ def main() -> int:
             presentacion.ficha_norma(law, related_votes, updated),
             teclados.ficha_norma(law),
         )
+        title = explicacion_titulos.normalizar_titulo(str(law.get("titulo") or ""))
+        result, generated_at = _saved_or_fallback(
+            title, explicacion_titulos.contexto_norma(law)
+        )
+        _show(
+            "Explicación de título de norma",
+            presentacion.pantalla_explicacion_titulo(
+                "En palabras sencillas",
+                presentacion._reference(law),
+                result,
+                tipo_norma=law.get("categoria") or law.get("estado") or "Norma",
+                generado_en=generated_at,
+            ),
+            teclados.explicacion_norma(law),
+        )
         if related_votes:
             _show(
                 "Votaciones enlazadas a la norma",
@@ -104,6 +166,41 @@ def main() -> int:
             "Ficha de votación reciente",
             presentacion.ficha_votacion(votes[0], updated, coverage),
             teclados.ficha_votacion(votes[0]),
+        )
+        vote = votes[0]
+        clean_title = explicacion_titulos.titulo_para_votacion(vote)
+        vote_context = explicacion_titulos.contexto_votacion(vote)
+        point = _point_number(str(vote.get("titulo") or ""))
+        if clean_title:
+            result, generated_at = _saved_or_fallback(
+                clean_title, vote_context, vote=True, point=point
+            )
+        else:
+            glossary_version, glossary = explicacion_titulos.cargar_glosario()
+            definitions = explicacion_titulos.definiciones_aplicables(
+                vote_context, glossary
+            )
+            result = explicacion_titulos.ResultadoExplicacion(
+                contenido=(
+                    "El título de la iniciativa no está disponible."
+                    + (f" Esta es la votación del punto {point}." if point else "")
+                ),
+                estado="respaldo",
+                modelo=None,
+                definiciones=definitions,
+            )
+            generated_at = None
+        _show(
+            "Explicación de título de votación",
+            presentacion.pantalla_explicacion_titulo(
+                "Explicación",
+                presentacion._vote_label(vote),
+                result,
+                tipo_votacion=vote.get("tipo_votacion") or "Votación",
+                punto=_point_number(str(vote.get("titulo") or "")),
+                generado_en=generated_at,
+            ),
+            teclados.explicacion_votacion(vote),
         )
 
     detailed_vote = next(

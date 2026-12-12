@@ -27,6 +27,7 @@ Usa una cuenta de Telegram de prueba y un chat privado. Repite también las comp
 | `/como_funciona` | Explica el trámite simplificado y distingue decretos-ley. |
 | `/fuentes` | Lista Congreso y BOE con enlaces oficiales. |
 | `/estado` autorizado | Muestra actualización, cobertura, pendientes, errores, BOE sin enlace, cifras de suscriptores y seguimientos y líneas de error. |
+| `/estado` autorizado con explicaciones | Muestra Ollama activo/no disponible, modelo, cola de fondo y solicitada, resultados `ok`/rechazados/error, latencia mediana, informes y solicitudes pendientes. |
 | `/estado` no autorizado | No responde ni revela datos. |
 
 ## Botones y pantallas
@@ -44,6 +45,21 @@ Usa una cuenta de Telegram de prueba y un chat privado. Repite también las comp
 | Mes del calendario | Solo aparecen días con datos guardados y botones accesibles. |
 | Día del calendario | Abre la lista de votaciones del día con paginación. |
 | Ficha de votación | Se muestran sesión y número públicos, totales y enlaces oficiales disponibles. |
+| Ficha de norma: En palabras sencillas | Muestra explicación `ok` o respaldo; conserva el aviso experimental y «Informar de un error». |
+| Ficha de votación: Explicación | Muestra explicación `ok` o respaldo; desde diputado/norma vuelve al origen correcto y conserva el aviso y el botón de informe. |
+| Título con acusación fijada a respaldo | Muestra la descripción básica; no aparece «Solicitar explicación» ni se llama a Ollama. |
+| Votación por punto sin iniciativa | Muestra el número del punto y el respaldo; no llama a Ollama ni ofrece solicitud. |
+| «Solicitar explicación» | Pulsa una vez y confirma que la pantalla cambia a «Explicación solicitada»; repetir no duplica filas ni trabajo y solo muestra «Te avisaré aquí cuando esté lista». |
+| Dos chats solicitan el mismo título | Se produce una generación compartida y ambos chats reciben un mensaje nuevo; su botón «Explicación» abre la ficha. |
+| Cuota y pendientes | Supera los límites en el chat de prueba; las nuevas solicitudes se rechazan con una respuesta emergente y no se encolan. |
+| Explicación solicitada | Recibe mensaje nuevo y neutral con botón solo cuando termina `ok`; el texto del aviso no incluye contenido del modelo. |
+| Explicación rechazada o error definitivo | Recibe texto neutral sin botón; la ficha mantiene el respaldo. |
+| Solicitud con Ollama apagado | Solicita con Ollama detenido; comprueba el reintento, reinicia el bot y confirma que sigue pendiente; pasado el plazo de caducidad llega un aviso neutral. |
+| Ollama encendido | Arranca el servicio local, solicita una explicación y confirma que `ollama ps` muestra solo el modelo configurado y que se genera sin tráfico a fuentes externas. |
+| Borrar datos | Con una solicitud pendiente, `/avisos` → Borrar mis datos; confirma el borrado y que el `chat_id` ya no aparece en solicitudes. |
+| `Forbidden` al notificar | Bloquea el bot antes del aviso de resultado; la fila temporal y los demás datos del chat se eliminan. |
+| Aviso de nueva votación | Solo muestra «ℹ️ Explicación» si existe explicación guardada `ok`; nunca ofrece solicitarla desde el aviso. |
+| Solicitud desactivada | Con `EXPLICACION_ACTIVO=0`, solo se muestra respaldo y no aparecen botones de explicación/solicitud. |
 | ¿Qué significa? | La explicación corresponde al tipo oficial de votación. |
 | Vista por grupos | Las siglas y nombres son legibles; no aparecen errores ni comparaciones valorativas. |
 | Grupo concreto | Los sentidos Sí, No, Abstención y No vota aparecen solo si tienen datos. |

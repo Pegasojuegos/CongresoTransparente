@@ -23,12 +23,18 @@ _CALLBACK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("law_list", re.compile(r"l:list:(all|dec|ley|lo):(\d+)")),
     ("law_item", re.compile(r"l:item:(\d+)")),
     ("law_full_title", re.compile(r"l:full:(\d+)")),
+    ("law_explanation", re.compile(r"l:exp:(\d+)")),
+    ("law_request", re.compile(r"l:req:(\d+)")),
     ("law_votes", re.compile(r"l:votes:(\d+)")),
     ("vote_menu", re.compile(r"v:menu")),
     ("vote_list", re.compile(r"v:list:(\d+)")),
     ("vote_item", re.compile(r"v:item:(\d+)")),
     ("vote_full_title", re.compile(r"v:full:(\d+)")),
     ("vote_meaning", re.compile(r"v:meaning:(\d+)")),
+    ("vote_explanation", re.compile(r"v:exp:(\d+)")),
+    ("vote_request", re.compile(r"v:req:(\d+)")),
+    ("explanation_report", re.compile(r"e:report:(l|v):(\d+)")),
+    ("explanation_wait", re.compile(r"x:wait")),
     ("vote_groups", re.compile(r"v:grp:(\d+)")),
     ("vote_date", re.compile(r"v:date:(\d{8}):(\d+)")),
     ("vote_group", re.compile(r"v:group:(\d+):(\d+)")),
@@ -75,12 +81,18 @@ def codificar_callback(action: str, *args: object) -> str:
         "law_list": "l:list:{category}:{page}",
         "law_item": "l:item:{law_id}",
         "law_full_title": "l:full:{law_id}",
+        "law_explanation": "l:exp:{law_id}",
+        "law_request": "l:req:{law_id}",
         "law_votes": "l:votes:{law_id}",
         "vote_menu": "v:menu",
         "vote_list": "v:list:{page}",
         "vote_item": "v:item:{vote_id}",
         "vote_full_title": "v:full:{vote_id}",
         "vote_meaning": "v:meaning:{vote_id}",
+        "vote_explanation": "v:exp:{vote_id}",
+        "vote_request": "v:req:{vote_id}",
+        "explanation_report": "e:report:{kind}:{entity_id}",
+        "explanation_wait": "x:wait",
         "vote_groups": "v:grp:{vote_id}",
         "vote_date": "v:date:{day}:{page}",
         "vote_group": "v:group:{vote_id}:{group_index}",
@@ -129,6 +141,8 @@ def codificar_callback(action: str, *args: object) -> str:
         raise ValueError("Mes de callback no válido")
     if action == "law_list" and values["category"] not in {"all", "dec", "ley", "lo"}:
         raise ValueError("Categoría de callback no válida")
+    if action == "explanation_report" and values["kind"] not in {"l", "v"}:
+        raise ValueError("Tipo de informe de explicación no válido")
     if action in {"law_list", "vote_list", "date_months"} and not (
         0 <= int(values["page"]) <= _MAX_CALLBACK_PAGE
     ):
