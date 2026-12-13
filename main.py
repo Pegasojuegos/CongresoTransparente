@@ -5,8 +5,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import sqlite3
-from urllib.error import URLError
-from urllib.request import urlopen
 from datetime import datetime, timezone, date, timedelta
 from typing import Any
 
@@ -55,14 +53,6 @@ def _votacion_tiene_explicacion_guardada(vote: dict[str, Any]) -> bool:
         glossary_version,
     )
     return bool(record and record.get("estado") == "ok")
-
-
-def _ollama_is_active() -> bool:
-    try:
-        with urlopen(f"{config.OLLAMA_URL}/api/tags", timeout=1.5) as response:
-            return response.status == 200
-    except (OSError, URLError, TimeoutError):
-        return False
 
 
 async def _notificar_solicitud_explicacion(

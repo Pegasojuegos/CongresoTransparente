@@ -345,8 +345,6 @@ def _emit_inventories() -> None:
         found_readers = sorted(readers.get(name, set()))
         if found_readers:
             reader_text = ", ".join(found_readers)
-        elif name.startswith("RESUMEN_"):
-            reader_text = "sin lector activo detectado (constante legacy)"
         elif name in assignments:
             reader_text = "config.py (lectura/definición)"
         else:
@@ -387,13 +385,6 @@ def _check(db_path: Path) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
         expected["scripts"].add(script)
         expected["argumentos de scripts"].update(
             f"{script} {argument}" for argument in _script_arguments(path)
-        )
-    navigator_test = ROOT / "probar_navegador.py"
-    if navigator_test.is_file():
-        script = _module_name(navigator_test)
-        expected["scripts"].add(script)
-        expected["argumentos de scripts"].update(
-            f"{script} {argument}" for argument in _script_arguments(navigator_test)
         )
     expected["comandos del bot"].update(_bot_commands())
 

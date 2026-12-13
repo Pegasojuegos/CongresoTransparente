@@ -40,7 +40,7 @@ Los argumentos son los literales registrados mediante `argparse` en la versión 
 | `scripts/generar_explicaciones.py` | `--limite`, `--incluir`, `--solo-pendientes`, `--modelo` | Genera caché versionada tras copia verificada y lock; puede invocar Ollama. |
 | `scripts/importar_padron.py` | `--carpeta`, `--dry-run`, `--db` | Importa padrón local; `--dry-run` evita persistir. |
 | `scripts/preview_pantallas.py` | ninguno | Renderiza previsualizaciones locales de pantallas. |
-| `scripts/probar_ollama.py` | `--modelo`, `--texto-largo`, `--omitir-contexto`, `--comparar-cinco` | Benchmarks del servicio Ollama local y fixtures; puede enviar prompts al endpoint local. |
+| `scripts/probar_ollama.py` | `--modelo`, `--texto-largo`, `--omitir-contexto` | Benchmarks del servicio Ollama local y fixtures; puede enviar prompts al endpoint local. |
 | `scripts/reconciliar_diputados.py` | `--db`, `--legislatura` | Inspecciona/reconcilia nombres del padrón y alias en BD. |
 | `scripts/resolver_revision.py` | `--alias`, `--diputado-id`, `--dry-run`, `--db` | Resuelve un alias hacia diputado; persiste salvo `--dry-run`. |
 | `scripts/sondear_acceso.py` | `--navegador`, `--reanudar` | Hace sondeo acotado Congreso; puede seleccionar transporte y reanudar estado local. |
@@ -57,7 +57,7 @@ Invocaciones/opciones detectadas directamente con AST (formas completas para bú
 - `scripts/evaluar_explicaciones.py --salida`.
 - `scripts/generar_explicaciones.py --incluir`, `scripts/generar_explicaciones.py --modelo`, `scripts/generar_explicaciones.py --solo-pendientes`.
 - `scripts/importar_padron.py --carpeta`, `scripts/importar_padron.py --db`.
-- `scripts/probar_ollama.py --comparar-cinco`, `scripts/probar_ollama.py --modelo`, `scripts/probar_ollama.py --omitir-contexto`, `scripts/probar_ollama.py --texto-largo`.
+- `scripts/probar_ollama.py --modelo`, `scripts/probar_ollama.py --omitir-contexto`, `scripts/probar_ollama.py --texto-largo`.
 - `scripts/reconciliar_diputados.py --db`, `scripts/reconciliar_diputados.py --legislatura`.
 - `scripts/resolver_revision.py --alias`, `scripts/resolver_revision.py --db`, `scripts/resolver_revision.py --diputado-id`.
 - `scripts/sondear_acceso.py --navegador`, `scripts/sondear_acceso.py --reanudar`.

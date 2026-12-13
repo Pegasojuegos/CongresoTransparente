@@ -556,7 +556,6 @@ def migrar_db(db_path: str | Path | None = None) -> None:
         _revalidar_detalles_guardados(connection)
 
         _migrar_v7(connection)
-        _migrar_v8(connection)
         _migrar_v9(connection)
         _migrar_v10(connection)
         count = connection.execute(
@@ -969,59 +968,15 @@ def _migrar_v7(connection: sqlite3.Connection) -> None:
     _actualizar_schema_version(connection, 7)
 
 
-def _migrar_v8(connection: sqlite3.Connection) -> None:
-    """Add BOE text, generated-summary, and anonymous error-report storage."""
-    connection.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS boe_textos (
-            boe_id TEXT PRIMARY KEY,
-            url TEXT NOT NULL,
-            hash TEXT NOT NULL,
-            descargado_en TEXT NOT NULL,
-            tamano INTEGER NOT NULL CHECK(tamano >= 0),
-            ruta_cache TEXT NOT NULL,
-            tiene_preambulo INTEGER NOT NULL CHECK(tiene_preambulo IN (0,1)),
-            n_articulos INTEGER NOT NULL CHECK(n_articulos >= 0)
-        );
-        CREATE TABLE IF NOT EXISTS resumenes_boe (
-            id INTEGER PRIMARY KEY,
-            norma_id INTEGER NOT NULL,
-            boe_id TEXT NOT NULL,
-            texto_hash TEXT NOT NULL,
-            modelo TEXT NOT NULL,
-            prompt_version TEXT NOT NULL,
-            base TEXT NOT NULL CHECK(base IN ('completo','preambulo_indice','por_bloques')),
-            contenido_json TEXT NOT NULL,
-            estado TEXT NOT NULL CHECK(estado IN ('ok','rechazado','error')),
-            motivo_rechazo TEXT,
-            generado_en TEXT NOT NULL,
-            duracion_s REAL NOT NULL CHECK(duracion_s >= 0),
-            num_ctx INTEGER NOT NULL CHECK(num_ctx > 0),
-            prompt_eval_count INTEGER NOT NULL DEFAULT 0 CHECK(prompt_eval_count >= 0),
-            prompt_eval_duration_s REAL NOT NULL DEFAULT 0 CHECK(prompt_eval_duration_s >= 0),
-            prompt_eval_tps REAL NOT NULL DEFAULT 0 CHECK(prompt_eval_tps >= 0),
-            eval_count INTEGER NOT NULL DEFAULT 0 CHECK(eval_count >= 0),
-            eval_duration_s REAL NOT NULL DEFAULT 0 CHECK(eval_duration_s >= 0),
-            eval_tps REAL NOT NULL DEFAULT 0 CHECK(eval_tps >= 0),
-            comprobaciones_json TEXT NOT NULL DEFAULT '[]',
-            UNIQUE(norma_id, texto_hash, modelo, prompt_version),
-            FOREIGN KEY(norma_id) REFERENCES leyes(id) ON DELETE CASCADE
-        );
-        CREATE INDEX IF NOT EXISTS idx_resumenes_boe_norma
-            ON resumenes_boe(norma_id, generado_en DESC);
-        CREATE TABLE IF NOT EXISTS resumenes_avisos_error (
-            id INTEGER PRIMARY KEY,
-            resumen_id INTEGER NOT NULL,
-            creado_en TEXT NOT NULL,
-            FOREIGN KEY(resumen_id) REFERENCES resumenes_boe(id) ON DELETE CASCADE
-        );
-        """
-    )
-    _actualizar_schema_version(connection, 8)
-
-
 def _migrar_v9(connection: sqlite3.Connection) -> None:
     """Persist initiative titles and cache title-only model explanations."""
+    connection.executescript(
+        """
+        DROP TABLE IF EXISTS resumenes_avisos_error;
+        DROP TABLE IF EXISTS resumenes_boe;
+        DROP TABLE IF EXISTS boe_textos;
+        """
+    )
     if "titulo_iniciativa" not in _column_names(connection, "votaciones"):
         connection.execute("ALTER TABLE votaciones ADD COLUMN titulo_iniciativa TEXT")
     connection.executescript(
@@ -2501,16 +2456,6 @@ def obtener_cobertura_nominal() -> dict[str, int | str | None]:
     }
 
 
-def obtener_votaciones_por_expediente(expediente: str) -> list[dict[str, Any]]:
-    with _connection() as connection:
-        rows = connection.execute(
-            "SELECT * FROM votaciones WHERE expediente = ? "
-            "ORDER BY fecha DESC, numero_votacion DESC",
-            (expediente,),
-        ).fetchall()
-    return [dict(row) for row in rows]
-
-
 def obtener_votaciones_por_fecha(fecha: str, limit: int = 30) -> list[dict[str, Any]]:
     with _connection() as connection:
         rows = connection.execute(
@@ -2545,16 +2490,6 @@ def obtener_meses_calendario() -> list[dict[str, Any]]:
             "GROUP BY substr(fecha, 1, 7) ORDER BY mes DESC"
         ).fetchall()
     return [dict(row) for row in rows]
-
-
-def contar_leyes_con_votaciones() -> tuple[int, int]:
-    with _connection() as connection:
-        total = connection.execute("SELECT COUNT(*) FROM leyes").fetchone()[0]
-        linked = connection.execute(
-            "SELECT COUNT(DISTINCT l.expediente) FROM leyes l "
-            "JOIN votaciones v ON v.expediente = l.expediente"
-        ).fetchone()[0]
-    return int(linked), int(total)
 
 
 def listar_detalles_pendientes(limit: int = 30) -> list[dict[str, Any]]:
@@ -2921,15 +2856,6 @@ def listar_solicitudes_explicacion(
     return [dict(row) for row in rows]
 
 
-def listar_solicitudes_pendientes_explicacion() -> list[dict[str, Any]]:
-    with _connection() as connection:
-        rows = connection.execute(
-            "SELECT * FROM explicaciones_solicitudes "
-            "WHERE estado='pendiente' ORDER BY creado_en,id"
-        ).fetchall()
-    return [dict(row) for row in rows]
-
-
 def actualizar_estado_solicitud_explicacion(
     solicitud_id: int,
     estado: str,
@@ -3116,244 +3042,6 @@ def set_meta(clave: str, valor: Any) -> None:
             "ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor",
             (clave, str(valor)),
         )
-
-
-def guardar_texto_boe(record: Mapping[str, Any]) -> None:
-    required = (
-        "boe_id",
-        "url",
-        "hash",
-        "descargado_en",
-        "tamano",
-        "ruta_cache",
-        "tiene_preambulo",
-        "n_articulos",
-    )
-    missing = [key for key in required if key not in record]
-    if missing:
-        raise ValueError(f"Faltan campos de boe_textos: {', '.join(missing)}.")
-    if re.fullmatch(r"BOE-A-\d{4}-\d+", str(record["boe_id"])) is None:
-        raise ValueError("boe_id no tiene el formato oficial BOE-A-AAAA-NNNNN.")
-    with _connection() as connection:
-        connection.execute(
-            """
-            INSERT INTO boe_textos(
-                boe_id,url,hash,descargado_en,tamano,ruta_cache,
-                tiene_preambulo,n_articulos
-            ) VALUES(?,?,?,?,?,?,?,?)
-            ON CONFLICT(boe_id) DO UPDATE SET
-                url=excluded.url,
-                hash=excluded.hash,
-                descargado_en=excluded.descargado_en,
-                tamano=excluded.tamano,
-                ruta_cache=excluded.ruta_cache,
-                tiene_preambulo=excluded.tiene_preambulo,
-                n_articulos=excluded.n_articulos
-            """,
-            (
-                record["boe_id"],
-                record["url"],
-                record["hash"],
-                record["descargado_en"],
-                int(record["tamano"]),
-                record["ruta_cache"],
-                int(bool(record["tiene_preambulo"])),
-                int(record["n_articulos"]),
-            ),
-        )
-
-
-def obtener_texto_boe(boe_id: str) -> dict[str, Any] | None:
-    with _connection() as connection:
-        row = connection.execute(
-            "SELECT * FROM boe_textos WHERE boe_id=?", (boe_id,)
-        ).fetchone()
-    return None if row is None else dict(row)
-
-
-def obtener_resumen_boe(
-    norma_id: int,
-    texto_hash: str,
-    modelo: str,
-    prompt_version: str,
-) -> dict[str, Any] | None:
-    with _connection() as connection:
-        row = connection.execute(
-            """
-            SELECT * FROM resumenes_boe
-            WHERE norma_id=? AND texto_hash=? AND modelo=? AND prompt_version=?
-            """,
-            (norma_id, texto_hash, modelo, prompt_version),
-        ).fetchone()
-    return None if row is None else dict(row)
-
-
-def guardar_resumen_boe(record: Mapping[str, Any]) -> int:
-    required = (
-        "norma_id",
-        "boe_id",
-        "texto_hash",
-        "modelo",
-        "prompt_version",
-        "base",
-        "contenido_json",
-        "estado",
-        "generado_en",
-        "duracion_s",
-        "num_ctx",
-    )
-    missing = [key for key in required if key not in record]
-    if missing:
-        raise ValueError(f"Faltan campos de resumenes_boe: {', '.join(missing)}.")
-    with _connection() as connection:
-        connection.execute(
-            """
-            INSERT INTO resumenes_boe(
-                norma_id,boe_id,texto_hash,modelo,prompt_version,base,
-                contenido_json,estado,motivo_rechazo,generado_en,duracion_s,
-                num_ctx,prompt_eval_count,prompt_eval_duration_s,prompt_eval_tps,
-                eval_count,eval_duration_s,eval_tps,comprobaciones_json
-            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-            ON CONFLICT(norma_id,texto_hash,modelo,prompt_version) DO UPDATE SET
-                boe_id=excluded.boe_id,
-                base=excluded.base,
-                contenido_json=excluded.contenido_json,
-                estado=excluded.estado,
-                motivo_rechazo=excluded.motivo_rechazo,
-                generado_en=excluded.generado_en,
-                duracion_s=excluded.duracion_s,
-                num_ctx=excluded.num_ctx,
-                prompt_eval_count=excluded.prompt_eval_count,
-                prompt_eval_duration_s=excluded.prompt_eval_duration_s,
-                prompt_eval_tps=excluded.prompt_eval_tps,
-                eval_count=excluded.eval_count,
-                eval_duration_s=excluded.eval_duration_s,
-                eval_tps=excluded.eval_tps,
-                comprobaciones_json=excluded.comprobaciones_json
-            """,
-            (
-                int(record["norma_id"]),
-                record["boe_id"],
-                record["texto_hash"],
-                record["modelo"],
-                record["prompt_version"],
-                record["base"],
-                record["contenido_json"],
-                record["estado"],
-                record.get("motivo_rechazo"),
-                record["generado_en"],
-                float(record["duracion_s"]),
-                int(record["num_ctx"]),
-                int(record.get("prompt_eval_count", 0)),
-                float(record.get("prompt_eval_duration_s", 0)),
-                float(record.get("prompt_eval_tps", 0)),
-                int(record.get("eval_count", 0)),
-                float(record.get("eval_duration_s", 0)),
-                float(record.get("eval_tps", 0)),
-                record.get("comprobaciones_json", "[]"),
-            ),
-        )
-        row = connection.execute(
-            """
-            SELECT id FROM resumenes_boe
-            WHERE norma_id=? AND texto_hash=? AND modelo=? AND prompt_version=?
-            """,
-            (
-                int(record["norma_id"]),
-                record["texto_hash"],
-                record["modelo"],
-                record["prompt_version"],
-            ),
-        ).fetchone()
-    return int(row["id"])
-
-
-def registrar_aviso_error_resumen(resumen_id: int) -> int:
-    with _connection() as connection:
-        connection.execute(
-            "INSERT INTO resumenes_avisos_error(resumen_id,creado_en) VALUES(?,?)",
-            (int(resumen_id), _now_iso()),
-        )
-        return int(
-            connection.execute(
-                "SELECT COUNT(*) FROM resumenes_avisos_error WHERE resumen_id=?",
-                (int(resumen_id),),
-            ).fetchone()[0]
-        )
-
-
-def estadisticas_resumenes_boe() -> dict[str, Any]:
-    with _connection() as connection:
-        rows = connection.execute(
-            "SELECT estado,COUNT(*) AS cantidad,AVG(duracion_s) AS media "
-            "FROM resumenes_boe GROUP BY estado"
-        ).fetchall()
-        avisos = connection.execute(
-            "SELECT COUNT(*) FROM resumenes_avisos_error"
-        ).fetchone()[0]
-    result: dict[str, Any] = {
-        "guardados": 0,
-        "ok": 0,
-        "rechazados": 0,
-        "errores": 0,
-        "duracion_media_s": None,
-        "avisos_error": int(avisos),
-    }
-    weighted_duration = 0.0
-    for row in rows:
-        state = str(row["estado"])
-        count = int(row["cantidad"])
-        result["guardados"] += count
-        key = {"ok": "ok", "rechazado": "rechazados", "error": "errores"}[state]
-        result[key] = count
-        if row["media"] is not None:
-            weighted_duration += float(row["media"]) * count
-    if result["guardados"]:
-        result["duracion_media_s"] = weighted_duration / result["guardados"]
-    return result
-
-
-def perfil_rendimiento_resumen(modelo: str) -> dict[str, float | None]:
-    with _connection() as connection:
-        row = connection.execute(
-            """
-            SELECT SUM(prompt_eval_count) / NULLIF(SUM(prompt_eval_duration_s),0)
-                       AS prompt_tps,
-                   SUM(eval_count) / NULLIF(SUM(eval_duration_s),0)
-                       AS generation_tps
-            FROM resumenes_boe
-            WHERE modelo=? AND estado='ok'
-              AND prompt_eval_tps>0 AND eval_tps>0
-            """,
-            (modelo,),
-        ).fetchone()
-    return {
-        "prompt_tps": (
-            float(row["prompt_tps"]) if row and row["prompt_tps"] else None
-        ),
-        "generation_tps": (
-            float(row["generation_tps"]) if row and row["generation_tps"] else None
-        ),
-    }
-
-
-def obtener_normas_con_boe(
-    limit: int = 100, offset: int = 0
-) -> list[dict[str, Any]]:
-    if limit < 1 or offset < 0:
-        raise ValueError("limit debe ser positivo y offset no negativo.")
-    with _connection() as connection:
-        rows = connection.execute(
-            """
-            SELECT * FROM leyes
-            WHERE es_demo=0 AND boe_id IS NOT NULL AND TRIM(boe_id)!=''
-              AND boe_url IS NOT NULL AND TRIM(boe_url)!=''
-            ORDER BY boe_fecha DESC, id
-            LIMIT ? OFFSET ?
-            """,
-            (limit, offset),
-        ).fetchall()
-    return [dict(row) for row in rows]
 
 
 def obtener_explicacion_titulo(

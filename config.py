@@ -151,15 +151,6 @@ EXPLICACION_SOLICITUD_CADUCIDAD_HORAS = int(
     _positive_number("EXPLICACION_SOLICITUD_CADUCIDAD_HORAS", "48", int)
 )
 
-# Fixed compatibility defaults for the disabled legacy BOE-summary module.
-RESUMEN_ACTIVO = False
-RESUMEN_CONCURRENCIA = 1
-RESUMEN_COLA_MAX = 10
-RESUMEN_MAX_POR_CHAT_HORA = 5
-RESUMEN_MAX_LLAMADAS = 6
-RESUMEN_MAX_SEGUNDOS = 300.0
-RESUMEN_MAX_SEGUNDOS_PETICION = 120.0
-
 _level = getattr(logging, LOG_LEVEL, None)
 if not isinstance(_level, int):
     raise ValueError(f"LOG_LEVEL no es válido: {LOG_LEVEL!r}. Usa DEBUG, INFO, WARNING, ERROR o CRITICAL.")

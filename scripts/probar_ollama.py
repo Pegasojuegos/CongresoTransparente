@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import logging
 import os
@@ -118,11 +117,6 @@ def main() -> int:
         help="HTML oficial BOE para comprobar el conteo del contexto.",
     )
     parser.add_argument("--omitir-contexto", action="store_true")
-    parser.add_argument(
-        "--comparar-cinco",
-        action="store_true",
-        help="Genera la misma muestra de cinco normas con think desactivado.",
-    )
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -331,136 +325,6 @@ def main() -> int:
                 if not fits:
                     return 1
 
-            if args.comparar_cinco:
-                from resumenes_boe import (
-                    OllamaClient,
-                    generar_explicacion,
-                    verificar_resumen,
-                )
-                from boe_textos import parse_boe_html
-
-                class FixtureSource:
-                    def __init__(self, document, content, fixture):
-                        self.document = document
-                        self.content = content
-                        self.fixture = fixture
-                        self.digest = hashlib.sha256(content).hexdigest()
-
-                    def get_document(self, boe_id, url):
-                        return self.document, self.content, self.digest, self.fixture
-
-                class BenchmarkDB:
-                    def obtener_resumen_boe(self, *args):
-                        return None
-
-                    def perfil_rendimiento_resumen(self, model):
-                        return {"prompt_tps": None, "generation_tps": None}
-
-                    def guardar_resumen_boe(self, record):
-                        self.record = record
-                        return 1
-
-                prototype_path = ROOT / "data" / "cache" / "boe_textos" / "prototipo_5_normas-final.json"
-                old_results = {
-                    item["boe_id"]: item
-                    for item in json.loads(prototype_path.read_text(encoding="utf-8"))
-                }
-                benchmark_client = OllamaClient(
-                    url=endpoint.rstrip("/"),
-                    model=selected[0].get("name", selected[0].get("model")),
-                    num_ctx=int(configured_context or _model_context(selected[0])),
-                    temperature=temperature,
-                    seed=seed,
-                    timeout=timeout,
-                    keep_alive=keep_alive,
-                    think=think,
-                )
-                benchmark = []
-                result_path = (
-                    ROOT
-                    / "data"
-                    / "cache"
-                    / "boe_textos"
-                    / "comparativa_qwen3_8b_think.json"
-                )
-                ids = (
-                    "BOE-A-2026-24700",
-                    "BOE-A-2026-7967",
-                    "BOE-A-2026-21317",
-                    "BOE-A-2026-20528",
-                    "BOE-A-2026-24703",
-                )
-                for ident in ids:
-                    fixture = ROOT / "tests" / "fixtures" / f"boe-{ident}.html"
-                    document = parse_boe_html(
-                        fixture.read_bytes(),
-                        ident,
-                        f"https://www.boe.es/diario_boe/txt.php?id={ident}",
-                    )
-                    fixture_content = fixture.read_bytes()
-                    result = generar_explicacion(
-                        {
-                            "id": len(benchmark) + 1,
-                            "boe_id": ident,
-                            "boe_url": f"https://www.boe.es/diario_boe/txt.php?id={ident}",
-                        },
-                        boe_client=FixtureSource(
-                            document, fixture_content, fixture
-                        ),
-                        ollama=benchmark_client,
-                        db=BenchmarkDB(),
-                        max_seconds=300,
-                        max_calls=6,
-                    )
-                    old = old_results[ident]
-                    old_dates = old["raw"]
-                    old_check = verificar_resumen(old_dates, document.texto)
-                    content = json.loads(result["contenido_json"])
-                    item = {
-                        "boe_id": ident,
-                        "modelo": benchmark_client.model,
-                        "think": think,
-                        "num_ctx": result["num_ctx"],
-                        "base": result["base"],
-                        "duracion_s": result["duracion_s"],
-                        "prompt_eval_count": result["prompt_eval_count"],
-                        "prompt_eval_duration_s": result["prompt_eval_duration_s"],
-                        "prompt_eval_tps": result["prompt_eval_tps"],
-                        "eval_count": result["eval_count"],
-                        "eval_duration_s": result["eval_duration_s"],
-                        "eval_tps": result["eval_tps"],
-                        "verificacion_ok": result["estado"] == "ok",
-                        "estado": result["estado"],
-                        "fallos": result.get("comprobaciones", []),
-                        "motivo_rechazo": result.get("motivo_rechazo"),
-                        "contenido": content,
-                        "entrega_1_verificacion_ok": old_check.valido,
-                        "entrega_1_fallos": list(old_check.fallos),
-                        "entrega_1_s": old["elapsed_s"],
-                        "entrega_1_tps": old["eval_tps"],
-                    }
-                    benchmark.append(item)
-                    LOGGER.info(
-                        "%s: think=%s, base=%s, tiempo=%.2fs, "
-                        "prompt=%s tokens/%.2f tokens/s, generación=%s tokens/%.2f "
-                        "tokens/s, estado=%s, fallos=%s, salida=%s",
-                        ident,
-                        think,
-                        result["base"],
-                        result["duracion_s"],
-                        result["prompt_eval_count"],
-                        result["prompt_eval_tps"],
-                        result["eval_count"],
-                        result["eval_tps"],
-                        result["estado"],
-                        result.get("comprobaciones", []),
-                        content,
-                    )
-                    result_path.write_text(
-                        json.dumps(benchmark, ensure_ascii=False, indent=2) + "\n",
-                        encoding="utf-8",
-                    )
-                LOGGER.info("Comparativa detallada guardada en %s", result_path)
     except (
         OSError,
         requests.RequestException,
